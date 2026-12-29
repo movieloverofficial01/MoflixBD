@@ -2,6 +2,8 @@ package com.mycinema.app
 
 import android.app.Activity
 import android.app.DownloadManager
+import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Environment
 import android.view.View
@@ -30,6 +32,13 @@ class MainActivity : Activity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
+                if (url.startsWith("audio:")) {
+                    val parts = url.split(":", limit = 3)
+                    startActivity(Intent(this@MainActivity, PlayerActivity::class.java)
+                        .putExtra("pos", parts[1].toLong())
+                        .putExtra("url", Uri.decode(parts[2])))
+                    return true
+                }
                 if (!url.startsWith("dl:")) return false
                 try {
                     val file = Uri.parse(Uri.decode(url.removePrefix("dl:")))
@@ -50,12 +59,14 @@ class MainActivity : Activity() {
             private var full: View? = null
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 full = view
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 view.setBackgroundColor(0xFF000000.toInt())
                 (window.decorView as ViewGroup).addView(view)
             }
             override fun onHideCustomView() {
                 full?.let { (window.decorView as ViewGroup).removeView(it) }
                 full = null
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
         webView.settings.domStorageEnabled = true
