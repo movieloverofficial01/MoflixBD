@@ -8,6 +8,10 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.widget.ProgressBar
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import android.os.Handler
 import android.os.Looper
 import android.widget.LinearLayout
@@ -29,7 +33,8 @@ import androidx.media3.ui.TrackSelectionDialogBuilder
 
 // ডিটেইলস পেজের প্লেয়ারের জায়গাতেই বসে থাকা native প্লেয়ার
 class NativePlayer(private val act: MainActivity, private val web: WebView) {
-    private val player = ExoPlayer.Builder(act)
+    private val player = ExoPlayer.Builder(act, DefaultRenderersFactory(act)
+        .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON))
         .setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(10000).build()
     private val view = PlayerView(act)
     private val box = FrameLayout(act)
@@ -126,6 +131,43 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
     }
 
     private var server = "Server"
+    private val loading = ProgressBar(act).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(cyan) }
+    private val fast = pill {}.apply { text = "2x ▶▶"; visibility = View.GONE }
+    private var oldSpeed = 1f
+    private var holding = false
+
+    // এক ট্যাপ: কন্ট্রোল, ডাবল ট্যাপ: ১০ সেকেন্ড, চেপে ধরলে: 2x
+    private fun gestures(tap: View) {
+        val g = GestureDetector(act, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (ui.visibility == View.VISIBLE || (locked && lock.visibility == View.VISIBLE)) {
+                    ui.visibility = View.GONE; lock.visibility = View.GONE
+                } else wake()
+                return true
+            }
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (!locked) { if (e.x < tap.width / 2) player.seekBack() else player.seekForward() }
+                return true
+            }
+            override fun onLongPress(e: MotionEvent) {
+                if (locked || !player.isPlaying) return
+                holding = true
+                oldSpeed = player.playbackParameters.speed
+                player.setPlaybackSpeed(2f)
+                fast.visibility = View.VISIBLE
+            }
+        })
+        tap.setOnTouchListener { _, e ->
+            g.onTouchEvent(e)
+            if (holding && (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL)) {
+                holding = false
+                player.setPlaybackSpeed(oldSpeed)
+                fast.visibility = View.GONE
+            }
+            true
+        }
+    }
     private var locked = false
     private val ui = FrameLayout(act)
     private val back = Icon("close") { setFull(false) }
@@ -169,6 +211,9 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
 
     private val tick = object : Runnable {
         override fun run() {
+            val wait = player.playbackState == 2
+            loading.visibility = if (wait) View.VISIBLE else View.GONE
+            big.visibility = if (wait) View.INVISIBLE else View.VISIBLE
             val h = player.videoSize.height
             quality.text = if (h > 0) "⚙ Auto (${h}p)" else "⚙ Auto"
             val lang = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
@@ -232,15 +277,13 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
         ui.addView(mid, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         ui.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         val tap = View(act)
-        tap.setOnClickListener {
-            if (ui.visibility == View.VISIBLE || (locked && lock.visibility == View.VISIBLE)) {
-                ui.visibility = View.GONE; lock.visibility = View.GONE
-            } else wake()
-        }
+        gestures(tap)
         box.setBackgroundColor(Color.BLACK)
         box.addView(view)
         box.addView(tap)
         box.addView(ui)
+        box.addView(loading, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
+        box.addView(fast, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         box.addView(lock, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dp(30) })
         layoutUi()
         handler.post(tick)
@@ -297,5 +340,7 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
         act.requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         act.fullScreen(on)
+        // ফুলস্ক্রিন থেকে ফেরার পর পাশে/ওপরে ফাঁকা জায়গা যেন না থাকে
+        if (!on) for (ms in longArrayOf(300, 1000)) handler.postDelayed({ (web.parent as View).requestApplyInsets() }, ms)
     }
 }
