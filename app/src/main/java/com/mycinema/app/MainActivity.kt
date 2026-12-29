@@ -40,6 +40,17 @@ class MainActivity : Activity() {
     }
 
     private var isFull = false
+    private var inline: NativePlayer? = null
+
+    fun fullScreen(on: Boolean) {
+        isFull = on
+        immersive(on)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        inline?.pause()
+    }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
@@ -48,7 +59,10 @@ class MainActivity : Activity() {
 
     override fun onBackPressed() {
         val o = over
-        if (o != null) {
+        val n = inline
+        if (n != null && n.full) {
+            n.setFull(false)
+        } else if (o != null) {
             (o.parent as ViewGroup).removeView(o)
             o.destroy()
             over = null
@@ -119,6 +133,9 @@ class MainActivity : Activity() {
         webView.settings.userAgentString = webView.settings.userAgentString.replace("; wv", "")
         webView.settings.domStorageEnabled = true
         webView.settings.javaScriptEnabled = true
+        val native = NativePlayer(this, webView)
+        inline = native
+        webView.addJavascriptInterface(native, "Native")
         webView.loadUrl("https://appassets.androidplatform.net/my-cinema-home.html")
 
         // স্ট্যাটাস বারের নিচে যেন লেখা ঢাকা না পড়ে
