@@ -63,6 +63,23 @@ nav{z-index:4}
 .person{flex:0 0 76px;text-align:center;font-size:12px}
 .person i{display:grid;place-items:center;width:64px;height:64px;margin:auto;border-radius:50%;background:var(--card);overflow:hidden;font-style:normal}
 .person img{width:100%;height:100%;object-fit:cover}
+.top .logo{margin-right:auto}.top button{font-size:24px;min-width:34px}
+#vp{position:sticky;top:0;z-index:2;height:290px;background:#000}
+#player{width:100%;height:100%}
+#ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px;background:#0005}
+#vp.idle #ui,#vp.locked #ui{visibility:hidden}
+.vhead,.mid,.seek,.bar{display:flex;align-items:center;gap:8px}
+.vhead{justify-content:flex-end}
+.pill{background:#000a;border-radius:8px;padding:8px 12px;font-size:13px}
+.mid{justify-content:center;gap:48px}
+#bBig{width:64px;height:64px;border-radius:50%;background:#06b6cf33;border:2px solid #1b7f8c}
+.seek{font-size:13px}.seek input{flex:1;accent-color:var(--cyan)}
+.bar button{min-width:38px;font-weight:700}#bCC.on{color:var(--cyan)}
+.fs{display:none}
+#vp:fullscreen{height:100%}#vp:fullscreen .fs{display:block}#vp:fullscreen #ui{padding:16px 36px}
+#bLock{position:absolute;left:36px;top:62%;font-size:24px}#vp.idle #bLock{visibility:hidden}
+#menu{position:absolute;right:10px;top:54px;max-height:75%;overflow:auto;background:#111c;border-radius:8px;z-index:3}
+#menu button{display:block;width:100%;text-align:left;padding:10px 18px}
 </style>
 </head>
 <body>
@@ -92,9 +109,22 @@ nav{z-index:4}
 <div class="posters" id="posts"></div>
 
 <section id="details" hidden>
-  <div class="top"><button onclick="history.back()">‹ Back</button><div class="logo">MC</div></div>
-  <video id="player" controls playsinline></video>
-  <div class="skip"><button class="chip" onclick="player.currentTime-=10">↺ 10s</button><button class="chip" onclick="player.currentTime+=10">10s ↻</button></div>
+  <div class="top"><button onclick="history.back()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo">MC</div>
+    <button id="dHeart" onclick="dWatch.click()">♡</button>
+    <button onclick="history.back();setTimeout(()=>q.focus(),100)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button>👑</button></div>
+  <div id="vp">
+    <video id="player" playsinline></video>
+    <div id="ui">
+      <div class="vhead"><button class="fs" id="bExit">‹</button><div class="fs" id="vName"></div><span style="flex:1"></span>
+        <button class="pill" id="bQ">⚙ Auto</button><button class="pill" id="bA">🎧 Audio</button><button class="pill" id="bMore">⋮ More</button></div>
+      <div class="mid"><button id="bBack"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path  d="M4 4v5h5M4.5 9a8 8 0 1 1-.5 5"/><text x="12" y="16" font-size="8" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button><button id="bBig"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg></button><button id="bFwd"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path transform="matrix(-1 0 0 1 24 0)" d="M4 4v5h5M4.5 9a8 8 0 1 1-.5 5"/><text x="12" y="16" font-size="8" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button></div>
+      <div class="seek"><span id="tNow">00:00</span><input type="range" id="seek" value="0" max="1000"><span id="tEnd">00:00</span></div>
+      <div class="bar"><button id="bPlay"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg></button><button id="bMute">🔊</button><span style="flex:1"></span>
+        <button id="bFit" class="fs">⛶ Fit</button><button id="bCC">CC</button><button id="bSet"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="4 2.3"/></svg></button><button id="bFull"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    </div>
+    <button id="bLock" class="fs">🔒</button>
+    <div id="menu" hidden></div>
+  </div>
   <div class="info"><img id="dPoster" alt=""><div><h1 id="dTitle"></h1><p id="dMeta"></p><small>SERVERS</small><div id="dServers" class="chips"></div></div></div>
   <p id="dTags"></p>
   <div class="sec"><small>QUALITY</small><div id="dQuality" class="chips"></div></div>
@@ -150,6 +180,7 @@ $('nav').onclick=e=>{
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <script>
 if(!window.firebase) note('Firebase লোড হয়নি। ইন্টারনেট আর INTERNET permission দেখুন।');
 firebase.initializeApp({
@@ -187,20 +218,63 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textCont
 const list=v=>!v?[]:Array.isArray(v)?v.filter(Boolean):typeof v==='string'?v.split(',').map(x=>x.trim()):Object.values(v);
 let cur, link='';
 const saved=()=>{try{return JSON.parse(localStorage.getItem('watch'))||[]}catch(e){return []}};
-const heart=()=>{const on=saved().includes(cur.title);dWatch.textContent=on?'♥ WatchList-এ আছে':'♡ Add to WatchList'};
+const heart=()=>{const on=saved().includes(cur.title);dHeart.textContent=on?'♥':'♡'; dWatch.textContent=on?'♥ WatchList-এ আছে':'♡ Add to WatchList'};
+let hls, timer;
 function play(url,btn){
-  link=url; player.src=url;
+  link=url; if(hls){hls.destroy();hls=null}
+  if(/\.m3u8/i.test(url)&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(player)}
+  else player.src=url;
   [...dServers.children].forEach(x=>x.classList.toggle('on',x===btn));
 }
+const fmt=t=>{t=Math.floor(t||0);const h=Math.floor(t/3600);return (h?h+':':'')+[Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')};
+function wake(){vp.classList.remove('idle');clearTimeout(timer);timer=setTimeout(()=>{if(!player.paused&&menu.hidden)vp.classList.add('idle')},3500)}
+function pick(items){
+  menu.replaceChildren(...items.map(([text,on,run])=>{const b=el('button',(on?'✓ ':'')+text);b.onclick=()=>{menu.hidden=true;run()};return b}));
+  menu.hidden=!items.length;
+}
+const toggle=()=>player.paused?player.play():player.pause();
+bPlay.onclick=bBig.onclick=toggle;
+bBack.onclick=()=>player.currentTime-=10;
+bFwd.onclick=()=>player.currentTime+=10;
+bMute.onclick=()=>{player.muted=!player.muted;bMute.textContent=player.muted?'🔇':'🔊'};
+player.onplay=player.onpause=()=>{bBig.style.opacity=bPlay.style.opacity=player.paused?1:.5;wake()};
+player.ontimeupdate=player.onloadedmetadata=()=>{
+  tNow.textContent=fmt(player.currentTime);tEnd.textContent=fmt(player.duration);
+  seek.value=player.duration?player.currentTime/player.duration*1000:0;
+  vName.textContent=cur.title+(player.videoHeight?' · '+player.videoHeight+'p':'');
+};
+seek.oninput=()=>{if(player.duration)player.currentTime=seek.value/1000*player.duration};
+vp.onclick=e=>{if(!e.target.closest('button,input')){menu.hidden=true;vp.classList.contains('idle')?wake():vp.classList.add('idle')}else wake()};
+bFull.onclick=()=>document.fullscreenElement?document.exitFullscreen():vp.requestFullscreen();
+bExit.onclick=()=>document.exitFullscreen();
+bLock.onclick=()=>vp.classList.toggle('locked');
+bFit.onclick=()=>player.style.objectFit=player.style.objectFit==='cover'?'contain':'cover';
+onfullscreenchange=()=>{if(!document.fullscreenElement){vp.classList.remove('locked');player.style.objectFit=''}wake()};
+bQ.onclick=()=>{
+  if(!hls) return alert('এই ভিডিওতে একটিই কোয়ালিটি আছে');
+  pick([['Auto',hls.autoLevelEnabled,()=>hls.currentLevel=-1],...hls.levels.map((l,i)=>[l.height+'p',!hls.autoLevelEnabled&&hls.currentLevel===i,()=>hls.currentLevel=i])]);
+};
+bA.onclick=()=>{
+  if(!link) return;
+  if(hls&&hls.audioTracks.length>1) return pick(hls.audioTracks.map((t,i)=>[t.name||t.lang,hls.audioTrack===i,()=>hls.audioTrack=i]));
+  player.pause(); location.href='audio:'+Math.floor(player.currentTime*1000)+':'+encodeURIComponent(link);
+};
+bSet.onclick=()=>pick([.5,1,1.25,1.5,2].map(r=>[r+'x',player.playbackRate===r,()=>player.playbackRate=r]));
+bMore.onclick=()=>pick([...dServers.children].map(b=>[b.textContent,b.classList.contains('on'),()=>b.click()]));
+bCC.onclick=()=>{
+  const t=player.textTracks[0];
+  if(!t) return alert('সাবটাইটেল নেই');
+  t.mode=t.mode==='showing'?'hidden':'showing'; bCC.classList.toggle('on',t.mode==='showing');
+};
 function openDetails(m){
   cur=m; link='';
   history.pushState(null,'');
   details.hidden=false; details.scrollTop=0;
-  player.removeAttribute('src'); player.poster=m.backdrop||m.poster||''; player.load();
+  if(hls){hls.destroy();hls=null} player.replaceChildren(); player.removeAttribute('src'); menu.hidden=true; vp.classList.remove('idle'); player.poster=m.backdrop||m.poster||''; player.load();
   dPoster.src=m.poster||''; dTitle.textContent=m.title||'';
-  dMeta.textContent=[m.type==='series'?'📺 Series':'🎬 Movie',m.releaseDate||m.year,m.country].filter(Boolean).join('  |  ');
+  dMeta.textContent=[m.type==='series'?'📺 Series':'🎬 Movie',m.rating&&'★ '+m.rating,m.releaseDate||m.year,m.country].filter(Boolean).join('  |  ');
   let servers=list(m.servers).map((x,i)=>typeof x==='string'?{name:'Server '+(i+1),url:x}:x);
-  if(!servers.length) servers=[['Fast',m.video||m.videoUrl||m.url],['Backup',m.backupUrl]].filter(x=>x[1]).map(([name,url])=>({name,url}));
+  if(!servers.length) servers=[['Fast',m.video||m.videoUrl||m.url],['Backup',m.backupUrl],['Original',m.originalUrl]].filter(x=>x[1]).map(([name,url])=>({name,url}));
   dServers.replaceChildren(...servers.map((x,i)=>{const c=el('button',x.name||'Server '+(i+1),'chip');c.onclick=()=>play(x.url,c);return c}));
   if(servers.length) play(servers[0].url,dServers.firstChild); else dServers.textContent='ভিডিও লিংক নেই';
   dTags.textContent=list(m.category||m.genre).join(', ');
@@ -215,6 +289,7 @@ function openDetails(m){
     if(c.photo){const img=el('img');img.src=c.photo;face.replaceChildren(img)}
     box.append(face,el('span',name));return box;
   }));
+  if(m.subtitle){const t=el('track');t.kind='subtitles';t.src=m.subtitle;player.append(t)}
   heart();
 }
 dWatch.onclick=()=>{
@@ -224,7 +299,7 @@ dWatch.onclick=()=>{
   heart();
 };
 dDown.onclick=()=>{ if(link) location.href='dl:'+encodeURIComponent(link); };
-onpopstate=()=>{player.pause();details.hidden=true};
+onpopstate=()=>{if(document.fullscreenElement){document.exitFullscreen();history.pushState(null,'');return}player.pause();details.hidden=true};
 </script>
 </body>
 </html>
