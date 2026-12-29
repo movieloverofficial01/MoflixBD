@@ -94,7 +94,8 @@ const movies=[
 ];
 $('movies').innerHTML=movies.map(m=>`<div class="movie" style="--c:${m.color}"><em>${m.ep}</em><span>▶</span><p>${m.title}</p></div>`).join('');
 
-$('posts').innerHTML=movies.concat({title:'Amar Movie 4',color:'#5a2f55'}).map(m=>`<div class="post" style="--c:${m.color}"><div>🎬</div><p>${m.title}</p></div>`).join('');
+const note=t=>{$('posts').innerHTML='<p style="grid-column:1/-1;text-align:center;padding:30px">'+t+'</p>'};
+note('মুভি লোড হচ্ছে...');
 
 $('q').oninput=e=>{
  const v=e.target.value.toLowerCase();
@@ -116,8 +117,9 @@ $('nav').onclick=e=>{
 </script>
 <video id="player" controls playsinline hidden style="position:fixed;inset:0;width:100%;height:100%;background:#000;z-index:5"></video>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script>
+if(!window.firebase) note('Firebase লোড হয়নি। ইন্টারনেট আর INTERNET permission দেখুন।');
 firebase.initializeApp({
   apiKey: "AIzaSyDHEFnDoU_HJQnsZ-TGNYq73YIh7kjvLvo",
   authDomain: "movielover-64024.firebaseapp.com",
@@ -126,10 +128,12 @@ firebase.initializeApp({
   messagingSenderId: "393748555930",
   appId: "1:393748555930:web:3285ae84345bf1a8061723"
 });
-firebase.firestore().collection('movies').onSnapshot(snap=>{
-  if(snap.empty) return;
-  $('posts').replaceChildren(...snap.docs.map(d=>{
-    const m=d.data(), card=document.createElement('div'), pic=document.createElement('div'), name=document.createElement('p');
+const data={};
+function show(){
+  const list=[...(data.movies||[]),...(data.series||[])].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(!list.length){note('ডেটাবেসে কোনো মুভি পাওয়া যায়নি।');return}
+  $('posts').replaceChildren(...list.map(m=>{
+    const card=document.createElement('div'), pic=document.createElement('div'), name=document.createElement('p');
     card.className='post';
     pic.style.background='#35506b';
     if(m.poster){
@@ -140,13 +144,18 @@ firebase.firestore().collection('movies').onSnapshot(snap=>{
     name.textContent=m.title||'';
     card.append(pic,name);
     card.onclick=()=>{
-      if(!m.video) return;
+      const link=m.video||m.videoUrl||m.url;
+      if(!link){alert('ভিডিও লিংক পাওয়া যায়নি');return}
       history.pushState(null,'');
-      player.src=m.video; player.hidden=false; player.play();
+      player.src=link; player.hidden=false; player.play();
     };
     return card;
   }));
-}, err=>alert('Firebase error: '+err.code));
+}
+['movies','series'].forEach(k=>firebase.database().ref(k).on('value',snap=>{
+  data[k]=Object.values(snap.val()||{});
+  show();
+}, err=>note('Firebase error: '+err.code)));
 onpopstate=()=>{player.pause();player.hidden=true};
 </script>
 </body>
