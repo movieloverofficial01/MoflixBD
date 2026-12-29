@@ -114,5 +114,40 @@ $('nav').onclick=e=>{
  [...$('nav').children].forEach(x=>x.classList.toggle('on',x===b));
 };
 </script>
+<video id="player" controls playsinline hidden style="position:fixed;inset:0;width:100%;height:100%;background:#000;z-index:5"></video>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyDHEFnDoU_HJQnsZ-TGNYq73YIh7kjvLvo",
+  authDomain: "movielover-64024.firebaseapp.com",
+  projectId: "movielover-64024",
+  storageBucket: "movielover-64024.firebasestorage.app",
+  messagingSenderId: "393748555930",
+  appId: "1:393748555930:web:3285ae84345bf1a8061723"
+});
+firebase.firestore().collection('movies').onSnapshot(snap=>{
+  if(snap.empty) return;
+  $('posts').replaceChildren(...snap.docs.map(d=>{
+    const m=d.data(), card=document.createElement('div'), pic=document.createElement('div'), name=document.createElement('p');
+    card.className='post';
+    pic.style.background='#35506b';
+    if(m.poster){
+      const img=document.createElement('img');
+      img.src=m.poster; img.style.cssText='width:100%;height:100%;object-fit:cover';
+      pic.style.overflow='hidden'; pic.append(img);
+    } else pic.textContent='🎬';
+    name.textContent=m.title||'';
+    card.append(pic,name);
+    card.onclick=()=>{
+      if(!m.video) return;
+      history.pushState(null,'');
+      player.src=m.video; player.hidden=false; player.play();
+    };
+    return card;
+  }));
+}, err=>alert('Firebase error: '+err.code));
+onpopstate=()=>{player.pause();player.hidden=true};
+</script>
 </body>
 </html>
