@@ -9,6 +9,7 @@ import android.os.Environment
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebViewClient
 import android.widget.Toast
 import android.os.Bundle
@@ -30,6 +31,13 @@ class MainActivity : Activity() {
         val webView = WebView(this)
         web = webView
         webView.webViewClient = object : WebViewClient() {
+            // অ্যাপের পেজ https ঠিকানা থেকে দেখানো হয়, যাতে embed প্লেয়ার চলে
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (request.url.host != "appassets.androidplatform.net") return null
+                if (request.url.path != "/my-cinema-home.html") return null
+                return WebResourceResponse("text/html", "UTF-8", assets.open("my-cinema-home.html"))
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (url.startsWith("audio:")) {
@@ -71,7 +79,7 @@ class MainActivity : Activity() {
         }
         webView.settings.domStorageEnabled = true
         webView.settings.javaScriptEnabled = true
-        webView.loadUrl("file:///android_asset/my-cinema-home.html")
+        webView.loadUrl("https://appassets.androidplatform.net/my-cinema-home.html")
 
         // স্ট্যাটাস বারের নিচে যেন লেখা ঢাকা না পড়ে
         val root = FrameLayout(this)
