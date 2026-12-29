@@ -31,19 +31,27 @@ h2{font-size:17px;border-left:4px solid var(--cyan);padding-left:10px}
 .movie em{position:absolute;top:8px;left:8px;background:#000a;border-radius:6px;padding:1px 8px;font-style:normal;font-size:12px}
 .movie p{position:absolute;bottom:8px;left:10px;font-weight:700;font-size:13px}
 nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;background:var(--bar);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;padding:8px 0;font-size:11px;color:#aaa;border-top:3px solid transparent}
-nav button span{display:block;font-size:21px}
-nav button.on{color:var(--cyan);border-color:var(--cyan)}
+nav button{flex:1;padding:8px 0;font-size:11px;color:#aaa;position:relative}
+nav button span{display:flex;justify-content:center;height:30px}
+nav button.on{color:var(--cyan);background:linear-gradient(#06b6cf44,#06b6cf00);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+nav button.on::before{content:"";position:absolute;top:0;left:18%;right:18%;height:4px;border-radius:4px;background:var(--cyan)}
+.green{color:#1ec98b;border-color:#1ec98b}
+.head .green+button{color:#1ec98b}
+.posters{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}
+.post{border-radius:10px;overflow:hidden;background:#000;text-align:center;font-size:13px}
+.post div{aspect-ratio:2/3;background:var(--c);display:grid;place-items:center;font-size:40px}
+.post p{padding:12px 6px;font-weight:700}
+.movie::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:3px;background:linear-gradient(90deg,var(--cyan) 35%,#fff5 35%)}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">MC</div>
-  <button aria-label="Favourites">♡</button>
-  <button aria-label="Notifications">🔔</button>
-  <button aria-label="Search" onclick="q.focus()">🔍</button>
-  <button aria-label="Profile">👤</button>
+  <div style="display:flex;gap:18px;align-items:center">
+  <button aria-label="Search" onclick="q.focus()"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+  <button aria-label="Profile"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c2-4 9-4 11 0"/></svg></button>
+  </div>
 </header>
 
 <div class="search">
@@ -59,6 +67,9 @@ nav button.on{color:var(--cyan);border-color:var(--cyan)}
 
 <div class="head"><h2 class="gold">CONTINUE WATCHING</h2><button>Show All ›</button></div>
 <div class="row" id="movies"></div>
+
+<div class="head"><h2 class="green">RECENTLY UPDATED</h2><button>Show All ›</button></div>
+<div class="posters" id="posts"></div>
 
 <nav id="nav"></nav>
 
@@ -83,13 +94,21 @@ const movies=[
 ];
 $('movies').innerHTML=movies.map(m=>`<div class="movie" style="--c:${m.color}"><em>${m.ep}</em><span>▶</span><p>${m.title}</p></div>`).join('');
 
+$('posts').innerHTML=movies.concat({title:'Amar Movie 4',color:'#5a2f55'}).map(m=>`<div class="post" style="--c:${m.color}"><div>🎬</div><p>${m.title}</p></div>`).join('');
+
 $('q').oninput=e=>{
  const v=e.target.value.toLowerCase();
- document.querySelectorAll('.movie').forEach(el=>el.hidden=!el.querySelector('p').textContent.toLowerCase().includes(v));
+ document.querySelectorAll('.movie,.post').forEach(el=>el.hidden=!el.querySelector('p').textContent.toLowerCase().includes(v));
 };
 
-$('nav').innerHTML=[['🏠','Home'],['🎬','Movies'],['📺','Series'],['🎭','Drama'],['🔲','Categories'],['⬇️','Downloads']]
-.map(([i,n],k)=>`<button class="${k?'':'on'}"><span>${i}</span>${n}</button>`).join('');
+$('nav').innerHTML=[
+ ['Home','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'],
+ ['Movies','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m10 9 5 3-5 3zM6.5 7v.1M6.5 12v.1M6.5 17v.1M17.5 7v.1M17.5 17v.1"/></svg>'],
+ ['Series','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="m10 8 5 3-5 3zM8 21h8"/></svg>'],
+ ['Drama','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4q8 3 16 0v7c0 6-5 9-8 10-3-1-8-4-8-10z"/><path d="M7 10q1.5-2 3 0M14 10q1.5-2 3 0M8 14q4 4 8 0"/></svg>'],
+ ['Categories','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><circle cx="17.5" cy="6.5" r="3.5"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>'],
+ ['Downloads','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m-4-4 4 4 4-4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>']
+].map(([n,i],k)=>`<button class="${k?'':'on'}"><span>${i}</span>${n}</button>`).join('');
 $('nav').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  [...$('nav').children].forEach(x=>x.classList.toggle('on',x===b));
