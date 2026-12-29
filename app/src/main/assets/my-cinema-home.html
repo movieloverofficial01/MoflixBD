@@ -43,6 +43,26 @@ nav button.on::before{content:"";position:absolute;top:0;left:18%;right:18%;heig
 .post p{padding:12px 6px;font-weight:700}
 .movie::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:3px;background:linear-gradient(90deg,var(--cyan) 35%,#fff5 35%)}
 [hidden]{display:none!important}
+#details{position:fixed;inset:0;max-width:480px;margin:auto;overflow-y:auto;background:var(--bg);z-index:3;padding-bottom:90px}
+nav{z-index:4}
+.top{display:flex;gap:16px;align-items:center;background:var(--bar);padding:10px 14px}
+#player{position:sticky;top:0;width:100%;aspect-ratio:16/9;background:#000;z-index:2;display:block}
+.skip,.chips,.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.skip{justify-content:center}
+.chip{background:var(--card);border-radius:8px;padding:8px 14px;font-size:14px}
+.chip.on{color:var(--cyan);background:#163b42}
+.info{display:flex;gap:12px;padding:14px}
+.info img{width:105px;height:158px;object-fit:cover;background:var(--card)}
+.info h1{font-size:18px}.info p{font-size:13px;margin:8px 0;color:#ccd}
+#dTags{text-align:center;color:var(--cyan);padding:8px 14px}
+.sec{margin:16px 14px}.sec small{color:#aab;letter-spacing:2px}.sec .row{padding:10px 0}
+.sec p{line-height:1.6;margin-top:8px}
+.actions{padding:0 14px}
+.actions button{flex:1;background:var(--card);border-radius:10px;padding:14px 6px}
+.actions #dDown{background:var(--cyan)}
+.person{flex:0 0 76px;text-align:center;font-size:12px}
+.person i{display:grid;place-items:center;width:64px;height:64px;margin:auto;border-radius:50%;background:var(--card);overflow:hidden;font-style:normal}
+.person img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -70,6 +90,19 @@ nav button.on::before{content:"";position:absolute;top:0;left:18%;right:18%;heig
 
 <div class="head"><h2 class="green">RECENTLY UPDATED</h2><button>Show All ›</button></div>
 <div class="posters" id="posts"></div>
+
+<section id="details" hidden>
+  <div class="top"><button onclick="history.back()">‹ Back</button><div class="logo">MC</div></div>
+  <video id="player" controls playsinline></video>
+  <div class="skip"><button class="chip" onclick="player.currentTime-=10">↺ 10s</button><button class="chip" onclick="player.currentTime+=10">10s ↻</button></div>
+  <div class="info"><img id="dPoster" alt=""><div><h1 id="dTitle"></h1><p id="dMeta"></p><small>SERVERS</small><div id="dServers" class="chips"></div></div></div>
+  <p id="dTags"></p>
+  <div class="sec"><small>QUALITY</small><div id="dQuality" class="chips"></div></div>
+  <div class="sec"><small>AUDIO</small><div id="dAudio" class="chips"></div></div>
+  <div class="actions"><button id="dWatch"></button><button id="dDown">⤓ Save Download</button></div>
+  <div class="sec"><h2>STORYLINE</h2><p id="dStory"></p></div>
+  <div class="sec"><h2>CAST</h2><div id="dCast" class="row"></div></div>
+</section>
 
 <nav id="nav"></nav>
 
@@ -115,7 +148,6 @@ $('nav').onclick=e=>{
  [...$('nav').children].forEach(x=>x.classList.toggle('on',x===b));
 };
 </script>
-<video id="player" controls playsinline hidden style="position:fixed;inset:0;width:100%;height:100%;background:#000;z-index:5"></video>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script>
@@ -143,12 +175,7 @@ function show(){
     } else pic.textContent='🎬';
     name.textContent=m.title||'';
     card.append(pic,name);
-    card.onclick=()=>{
-      const link=m.video||m.videoUrl||m.url;
-      if(!link){alert('ভিডিও লিংক পাওয়া যায়নি');return}
-      history.pushState(null,'');
-      player.src=link; player.hidden=false; player.play();
-    };
+    card.onclick=()=>openDetails(m);
     return card;
   }));
 }
@@ -156,7 +183,48 @@ function show(){
   data[k]=Object.values(snap.val()||{});
   show();
 }, err=>note('Firebase error: '+err.code)));
-onpopstate=()=>{player.pause();player.hidden=true};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const list=v=>!v?[]:Array.isArray(v)?v.filter(Boolean):typeof v==='string'?v.split(',').map(x=>x.trim()):Object.values(v);
+let cur, link='';
+const saved=()=>{try{return JSON.parse(localStorage.getItem('watch'))||[]}catch(e){return []}};
+const heart=()=>{const on=saved().includes(cur.title);dWatch.textContent=on?'♥ WatchList-এ আছে':'♡ Add to WatchList'};
+function play(url,btn){
+  link=url; player.src=url;
+  [...dServers.children].forEach(x=>x.classList.toggle('on',x===btn));
+}
+function openDetails(m){
+  cur=m; link='';
+  history.pushState(null,'');
+  details.hidden=false; details.scrollTop=0;
+  player.removeAttribute('src'); player.poster=m.backdrop||m.poster||''; player.load();
+  dPoster.src=m.poster||''; dTitle.textContent=m.title||'';
+  dMeta.textContent=[m.type==='series'?'📺 Series':'🎬 Movie',m.releaseDate||m.year,m.country].filter(Boolean).join('  |  ');
+  let servers=list(m.servers).map((x,i)=>typeof x==='string'?{name:'Server '+(i+1),url:x}:x);
+  if(!servers.length) servers=[['Fast',m.video||m.videoUrl||m.url],['Backup',m.backupUrl]].filter(x=>x[1]).map(([name,url])=>({name,url}));
+  dServers.replaceChildren(...servers.map((x,i)=>{const c=el('button',x.name||'Server '+(i+1),'chip');c.onclick=()=>play(x.url,c);return c}));
+  if(servers.length) play(servers[0].url,dServers.firstChild); else dServers.textContent='ভিডিও লিংক নেই';
+  dTags.textContent=list(m.category||m.genre).join(', ');
+  const block=(box,items)=>{box.parentNode.hidden=!items.length;box.replaceChildren(...items.map(t=>el('span',t,'chip')))};
+  block(dQuality,list(m.quality)); block(dAudio,list(m.language||m.audio));
+  dStory.textContent=m.description||m.storyline||m.overview||'';
+  dStory.parentNode.hidden=!dStory.textContent;
+  const cast=list(m.cast);
+  dCast.parentNode.hidden=!cast.length;
+  dCast.replaceChildren(...cast.map(c=>{
+    const name=c.name||String(c), box=el('div','','person'), face=el('i',name[0]);
+    if(c.photo){const img=el('img');img.src=c.photo;face.replaceChildren(img)}
+    box.append(face,el('span',name));return box;
+  }));
+  heart();
+}
+dWatch.onclick=()=>{
+  const w=saved(), i=w.indexOf(cur.title);
+  i<0?w.push(cur.title):w.splice(i,1);
+  try{localStorage.setItem('watch',JSON.stringify(w))}catch(e){}
+  heart();
+};
+dDown.onclick=()=>{ if(link) location.href='dl:'+encodeURIComponent(link); };
+onpopstate=()=>{player.pause();details.hidden=true};
 </script>
 </body>
 </html>
