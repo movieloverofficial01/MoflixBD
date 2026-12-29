@@ -84,6 +84,19 @@ nav{z-index:4}
 #frame{background:#000}
 #bEmbed{position:absolute;left:8px;top:8px;z-index:4}
 .chip:disabled{opacity:.35}
+
+/* player UI */
+#ui{background:linear-gradient(#000b,#0002 30%,#0002 60%,#000c)!important;z-index:1}
+#ui button{-webkit-tap-highlight-color:transparent;transition:transform .1s}
+#ui button:active{transform:scale(.9)}
+#ui .vhead{gap:6px;align-items:center}
+#ui .pill{background:#111a;border:1px solid #fff2;border-radius:10px;min-height:38px}
+#ui .bar button{min-width:44px;min-height:44px}
+#bBig{width:68px;height:68px;border-radius:50%;background:#06b6cf33;border:2px solid #06b6cf}
+#bBack,#bFwd{min-width:56px;min-height:56px}
+#ui input[type=range]{accent-color:#06b6cf;height:28px}
+#vName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+#vp:fullscreen #ui{padding:16px max(36px,env(safe-area-inset-right)) 16px max(36px,env(safe-area-inset-left))!important}
 </style>
 </head>
 <body>
