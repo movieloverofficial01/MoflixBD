@@ -46,7 +46,6 @@ nav button.on::before{content:"";position:absolute;top:0;left:18%;right:18%;heig
 #details{position:fixed;inset:0;max-width:480px;margin:auto;overflow-y:auto;background:var(--bg);z-index:3;padding-bottom:90px}
 nav{z-index:4}
 .top{display:flex;gap:16px;align-items:center;background:var(--bar);padding:10px 14px}
-#player{position:sticky;top:0;width:100%;aspect-ratio:16/9;background:#000;z-index:2;display:block}
 .skip,.chips,.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .skip{justify-content:center}
 .chip{background:var(--card);border-radius:8px;padding:8px 14px;font-size:14px}
@@ -65,7 +64,7 @@ nav{z-index:4}
 .person img{width:100%;height:100%;object-fit:cover}
 .top .logo{margin-right:auto}.top button{font-size:24px;min-width:34px}
 #vp{position:sticky;top:0;z-index:2;height:290px;background:#000}
-#player{width:100%;height:100%}
+#player{display:block;width:100%;height:100%;background:#000}
 #ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px;background:#0005}
 #vp.idle #ui,#vp.locked #ui{visibility:hidden}
 .vhead,.mid,.seek,.bar{display:flex;align-items:center;gap:8px}
@@ -260,6 +259,7 @@ player.ontimeupdate=player.onloadedmetadata=()=>{
   tNow.textContent=fmt(player.currentTime);tEnd.textContent=fmt(player.duration);
   seek.value=player.duration?player.currentTime/player.duration*1000:0;
   vName.textContent=cur.title+(player.videoHeight?' · '+player.videoHeight+'p':'');
+  bQ.textContent='⚙ Auto'+(player.videoHeight?' ('+player.videoHeight+'p)':'');
 };
 seek.oninput=()=>{if(player.duration)player.currentTime=seek.value/1000*player.duration};
 vp.onclick=e=>{if(!e.target.closest('button,input')){menu.hidden=true;vp.classList.contains('idle')?wake():vp.classList.add('idle')}else wake()};
@@ -301,7 +301,7 @@ function setServers(d){
   frame.hidden=true; frame.src='about:blank'; ui.hidden=false; player.removeAttribute('src'); player.load();
   const urls=sourcesOf(d);
   dServers.replaceChildren(...urls.map((u,i)=>{
-    const c=el('button','Server '+(i+1),'chip');
+    const c=el('button',['Fast','Backup','Original'][i],'chip');
     c.disabled=!u; c.onclick=()=>play(u,c); return c;
   }));
   const first=urls.findIndex(Boolean);
@@ -311,7 +311,7 @@ function openDetails(m){
   cur=m; link='';
   history.pushState(null,'');
   details.hidden=false; details.scrollTop=0;
-  if(hls){hls.destroy();hls=null} player.replaceChildren(); player.removeAttribute('src'); menu.hidden=true; vp.classList.remove('idle'); player.removeAttribute('poster'); player.load();
+  if(hls){hls.destroy();hls=null} player.replaceChildren(); player.removeAttribute('src'); menu.hidden=true; vp.classList.remove('idle'); player.poster='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=='; player.load();
   dPoster.src=m.poster||''; dTitle.textContent=m.title||'';
   dMeta.textContent=[m.type==='series'?'📺 Series':'🎬 Movie',m.rating&&'★ '+m.rating,m.releaseDate||m.year,m.country].filter(Boolean).join('  |  ');
   const eps=Object.values(m.episodes||{});
