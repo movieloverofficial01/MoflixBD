@@ -10,6 +10,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.os.Build
+import android.view.WindowManager
 import android.webkit.WebViewClient
 import android.widget.Toast
 import android.os.Bundle
@@ -23,6 +25,27 @@ class MainActivity : Activity() {
     private lateinit var chrome: WebChromeClient
 
     @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    private fun immersive(on: Boolean) {
+        if (Build.VERSION.SDK_INT >= 28) {
+            val a = window.attributes
+            a.layoutInDisplayCutoutMode = if (on) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+            window.attributes = a
+        }
+        window.decorView.systemUiVisibility = if (on) (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION) else View.SYSTEM_UI_FLAG_VISIBLE
+    }
+
+    private var isFull = false
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && isFull) immersive(true)
+    }
+
     override fun onBackPressed() {
         val o = over
         if (o != null) {
@@ -81,10 +104,14 @@ class MainActivity : Activity() {
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 view.setBackgroundColor(0xFF000000.toInt())
                 (window.decorView as ViewGroup).addView(view)
+                isFull = true
+                immersive(true)
             }
             override fun onHideCustomView() {
                 full?.let { (window.decorView as ViewGroup).removeView(it) }
                 full = null
+                isFull = false
+                immersive(false)
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
