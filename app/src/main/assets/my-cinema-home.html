@@ -251,8 +251,8 @@ function play(url,btn){
     const src=frame.src; bEmbed.hidden=false;
     bEmbed.onclick=()=>{frame.src='about:blank';location.href='embed:'+encodeURIComponent(src)};
   }
-  else if(/\.m3u8/i.test(url)&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(player)}
-  else player.src=url;
+  else if(!window.Native&&/\.m3u8/i.test(url)&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(player)}
+  else if(!window.Native) player.src=url;
   [...dServers.children].forEach(x=>x.classList.toggle('on',x===btn));
 }
 const fmt=t=>{t=Math.floor(t||0);const h=Math.floor(t/3600);return (h?h+':':'')+[Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')};
@@ -268,6 +268,14 @@ bFwd.onclick=()=>player.currentTime+=10;
 bMute.onclick=()=>{player.muted=!player.muted;bMute.textContent=player.muted?'🔇':'🔊'};
 player.onerror=()=>{if(player.getAttribute('src'))alert('এই সার্ভারের ভিডিও চলছে না। অন্য সার্ভার দিন।')};
 player.onplay=player.onpause=()=>{bBig.style.opacity=bPlay.style.opacity=player.paused?1:.5;wake()};
+// অ্যাপে সরাসরি ভিডিও native প্লেয়ারে, একই জায়গায় চলে
+setInterval(()=>{
+  if(!window.Native) return;
+  const r=vp.getBoundingClientRect();
+  if(link&&frame.hidden&&!details.hidden&&vp.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+    Native.show(link,player.querySelector('track')?.src||'',r.left,r.top,r.width,r.height);
+  else Native.hide();
+},300);
 player.ontimeupdate=player.onloadedmetadata=()=>{
   tNow.textContent=fmt(player.currentTime);tEnd.textContent=fmt(player.duration);
   seek.value=player.duration?player.currentTime/player.duration*1000:0;
