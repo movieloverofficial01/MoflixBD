@@ -19,10 +19,17 @@ import android.widget.FrameLayout
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var over: WebView? = null
+    private lateinit var chrome: WebChromeClient
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        val o = over
+        if (o != null) {
+            (o.parent as ViewGroup).removeView(o)
+            o.destroy()
+            over = null
+        } else if (web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,6 +54,10 @@ class MainActivity : Activity() {
                         .putExtra("url", Uri.decode(parts[2])))
                     return true
                 }
+                if (url.startsWith("embed:")) {
+                    openEmbed(Uri.decode(url.removePrefix("embed:")))
+                    return true
+                }
                 if (!url.startsWith("dl:")) return false
                 try {
                     val file = Uri.parse(Uri.decode(url.removePrefix("dl:")))
@@ -63,7 +74,7 @@ class MainActivity : Activity() {
             }
         }
         // ফুলস্ক্রিন ভিডিও
-        webView.webChromeClient = object : WebChromeClient() {
+        chrome = object : WebChromeClient() {
             private var full: View? = null
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 full = view
@@ -77,6 +88,8 @@ class MainActivity : Activity() {
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
+        webView.webChromeClient = chrome
+        webView.settings.userAgentString = webView.settings.userAgentString.replace("; wv", "")
         webView.settings.domStorageEnabled = true
         webView.settings.javaScriptEnabled = true
         webView.loadUrl("https://appassets.androidplatform.net/my-cinema-home.html")
@@ -87,5 +100,22 @@ class MainActivity : Activity() {
         root.setBackgroundColor(0xFF1F2228.toInt())
         root.addView(webView)
         setContentView(root)
+    }
+
+    // embed প্লেয়ার iframe-এ না চললে আলাদা ফুল পেজে খোলে
+    private fun openEmbed(url: String) {
+        val o = WebView(this)
+        o.settings.javaScriptEnabled = true
+        o.settings.domStorageEnabled = true
+        o.settings.userAgentString = web.settings.userAgentString
+        o.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+                request.url.scheme != "https" && request.url.scheme != "http"
+        }
+        o.webChromeClient = chrome
+        o.setBackgroundColor(0xFF000000.toInt())
+        (web.parent as ViewGroup).addView(o)
+        o.loadUrl(url, mapOf("Referer" to "https://appassets.androidplatform.net/"))
+        over = o
     }
 }
