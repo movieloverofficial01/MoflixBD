@@ -311,7 +311,7 @@ function openDetails(m){
   cur=m; link='';
   history.pushState(null,'');
   details.hidden=false; details.scrollTop=0;
-  if(hls){hls.destroy();hls=null} player.replaceChildren(); player.removeAttribute('src'); menu.hidden=true; vp.classList.remove('idle'); player.poster=m.backdrop||m.poster||''; player.load();
+  if(hls){hls.destroy();hls=null} player.replaceChildren(); player.removeAttribute('src'); menu.hidden=true; vp.classList.remove('idle'); player.removeAttribute('poster'); player.load();
   dPoster.src=m.poster||''; dTitle.textContent=m.title||'';
   dMeta.textContent=[m.type==='series'?'📺 Series':'🎬 Movie',m.rating&&'★ '+m.rating,m.releaseDate||m.year,m.country].filter(Boolean).join('  |  ');
   const eps=Object.values(m.episodes||{});
