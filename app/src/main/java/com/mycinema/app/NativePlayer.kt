@@ -216,8 +216,33 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
         wake()
     }
 
+    private var ticks = 0
+
+    // অবস্থান আর বর্তমান দৃশ্যের ছবি পেজে পাঠানো
+    private fun saveProgress() {
+        val src = url
+        val pos = player.currentPosition
+        val dur = player.duration
+        if (dur <= 0 || box.visibility != View.VISIBLE) return
+        fun send(img: String) = web.evaluateJavascript(
+            "saveCW(${org.json.JSONObject.quote(src)},$pos,$dur,'$img')", null)
+        val surface = view.videoSurfaceView as? android.view.SurfaceView
+        if (surface == null || !surface.holder.surface.isValid) { send(""); return }
+        val shot = android.graphics.Bitmap.createBitmap(320, 180, android.graphics.Bitmap.Config.ARGB_8888)
+        android.view.PixelCopy.request(surface, shot, { result ->
+            var img = ""
+            if (result == android.view.PixelCopy.SUCCESS) {
+                val out = java.io.ByteArrayOutputStream()
+                shot.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out)
+                img = "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+            }
+            send(img)
+        }, handler)
+    }
+
     private val tick = object : Runnable {
         override fun run() {
+            if (++ticks % 10 == 0 && player.isPlaying) saveProgress()
             val wait = player.playbackState == 2
             loading.visibility = if (wait) View.VISIBLE else View.GONE
             big.visibility = if (wait) View.INVISIBLE else View.VISIBLE
@@ -325,6 +350,11 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
                     .setMimeType(if (sub.contains(".srt")) MimeTypes.APPLICATION_SUBRIP else MimeTypes.TEXT_VTT)
                     .build()))
             player.setMediaItem(item.build())
+            // আগে যেখানে থেমেছিলেন সেখান থেকে শুরু
+            web.evaluateJavascript("cwPos()") { r ->
+                val p = r.toDoubleOrNull()?.toLong() ?: 0L
+                if (p > 0 && src == url) player.seekTo(p)
+            }
             player.prepare()
             player.play()
         }
@@ -333,12 +363,13 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
     @JavascriptInterface
     fun hide() = act.runOnUiThread {
         if (!full && box.visibility == View.VISIBLE) {
+            saveProgress()
             player.pause()
             box.visibility = View.GONE
         }
     }
 
-    fun pause() = player.pause()
+    fun pause() { saveProgress(); player.pause() }
 
     fun setFull(on: Boolean) {
         if (on == full) return
