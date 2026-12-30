@@ -17,6 +17,7 @@ import android.os.Looper
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.media3.ui.AspectRatioFrameLayout
 import android.view.Gravity
 import android.view.View
@@ -28,6 +29,10 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.PlaybackException
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.TrackSelectionDialogBuilder
 
@@ -35,6 +40,8 @@ import androidx.media3.ui.TrackSelectionDialogBuilder
 class NativePlayer(private val act: MainActivity, private val web: WebView) {
     private val player = ExoPlayer.Builder(act, DefaultRenderersFactory(act)
         .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(act,
+            DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true))))
         .setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(10000).build()
     private val view = PlayerView(act)
     private val box = FrameLayout(act)
@@ -282,6 +289,11 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
         box.addView(view)
         box.addView(tap)
         box.addView(ui)
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                Toast.makeText(act, "ভিডিও চালু হলো না: ${error.errorCodeName}", Toast.LENGTH_LONG).show()
+            }
+        })
         box.addView(loading, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
         box.addView(fast, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         box.addView(lock, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dp(30) })
