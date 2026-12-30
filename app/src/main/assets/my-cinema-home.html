@@ -103,15 +103,11 @@ nav{z-index:4}
 <header>
   <div class="logo">MC</div>
   <div style="display:flex;gap:18px;align-items:center">
-  <button aria-label="Search" onclick="q.focus()"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+  <button aria-label="Search" onclick="openSearch()"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
   <button onclick="openProfile()" aria-label="Profile"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c2-4 9-4 11 0"/></svg></button>
   </div>
 </header>
 
-<div class="search">
-  <input id="q" placeholder="Movie বা Series-এর নাম লিখুন...">
-  <button aria-label="Search">🔍</button>
-</div>
 
 <div class="grid" id="cats"></div>
 <div class="banner">🎬 My Cinema-তে স্বাগতম 🍿</div>
@@ -128,7 +124,7 @@ nav{z-index:4}
 <section id="details" hidden>
   <div class="top"><button onclick="history.back()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo">MC</div>
     <button id="dHeart" hidden></button>
-    <button onclick="history.back();setTimeout(()=>q.focus(),100)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button onclick="openProfile()" aria-label="Profile"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c2-4 9-4 11 0"/></svg></button></div>
+    <button onclick="history.back();setTimeout(openSearch,100)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button onclick="openProfile()" aria-label="Profile"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c2-4 9-4 11 0"/></svg></button></div>
   <div id="vp">
     <video id="player" playsinline></video>
     <iframe id="frame" allow="autoplay; fullscreen; encrypted-media" allowfullscreen hidden></iframe>
@@ -175,15 +171,11 @@ const movies=[
  {title:'Amar Movie 2',ep:'E2',color:'#7a4a22'},
  {title:'Amar Movie 3',ep:'E3',color:'#2f5d46'}
 ];
-$('movies').innerHTML=movies.map(m=>`<div class="movie" style="--c:${m.color}"><em>${m.ep}</em><span>▶</span><p>${m.title}</p></div>`).join('');
+setTimeout(()=>renderCW());
 
 const note=t=>{$('posts').innerHTML='<p style="grid-column:1/-1;text-align:center;padding:30px">'+t+'</p>'};
 note('মুভি লোড হচ্ছে...');
 
-$('q').oninput=e=>{
- const v=e.target.value.toLowerCase();
- document.querySelectorAll('.movie,.post').forEach(el=>el.hidden=!el.querySelector('p').textContent.toLowerCase().includes(v));
-};
 
 $('nav').innerHTML=[
  ['Home','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'],
@@ -232,6 +224,7 @@ function show(){
 }
 ['movies','series'].forEach(k=>firebase.database().ref(k).on('value',snap=>{
   data[k]=Object.values(snap.val()||{});
+renderCW();
   show();
 }, err=>note('Firebase error: '+err.code)));
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
@@ -381,6 +374,68 @@ function openProfile(){
 pName.oninput=()=>{try{localStorage.setItem('pname',pName.value)}catch(e){}};
 // প্লেয়ার উপরের বারের ঠিক নিচে আটকে থাকবে
 setInterval(()=>{const t=document.querySelector('#details .top'); if(t&&t.offsetHeight) vp.style.top=t.offsetHeight+'px'},300);
+</script>
+<style>.movie::after{background:linear-gradient(90deg,var(--cyan) var(--p,0%),#fff5 var(--p,0%))}
+.movie img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.movie{position:relative;overflow:hidden}.movie span,.movie p{position:relative;z-index:1;text-shadow:0 1px 4px #000}</style>
+<script>
+// Continue Watching
+function cwAll(){try{return JSON.parse(localStorage.getItem('cw'))||[]}catch(e){return []}}
+function cwPut(l){try{localStorage.setItem('cw',JSON.stringify(l.slice(0,10)))}catch(e){}renderCW()}
+function cwPos(){const e=cwAll().find(x=>x.t===cur.title&&x.u===link);return e?e.p:0}
+function saveCW(u,p,d,img){
+  if(!cur||u!==link||d<=0||p<5000) return;
+  const all=cwAll(), old=all.find(x=>x.t===cur.title), rest=all.filter(x=>x!==old);
+  if(p<d*.95) rest.unshift({t:cur.title,u,p,d,img:img||(old&&old.img)||cur.backdrop||cur.poster||''});
+  cwPut(rest);
+}
+function renderCW(){
+  const box=document.getElementById('movies'), l=cwAll();
+  box.previousElementSibling.hidden=!l.length;
+  box.replaceChildren(...l.map(x=>{
+    const c=document.createElement('div'), img=document.createElement('img'), s=document.createElement('span'), p=document.createElement('p');
+    c.className='movie'; c.style.setProperty('--p',Math.round(x.p/x.d*100)+'%');
+    img.src=x.img; img.hidden=!x.img; s.textContent='▶'; p.textContent=x.t; c.append(img,s,p);
+    c.onclick=()=>{
+      const m=[...(data.movies||[]),...(data.series||[])].find(m=>m.title===x.t);
+      if(!m) return;
+      openDetails(m); if(link!==x.u) play(x.u);
+    };
+    return c;
+  }));
+}
+</script>
+<style>
+#srch{position:fixed;inset:0;max-width:480px;margin:auto;z-index:15;background:#0b0f17;display:flex;flex-direction:column}
+#srch[hidden]{display:none}
+.fbar{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid #fff1}
+.fbar button{width:42px;height:42px;border-radius:50%;border:1px solid #fff2;background:#fff1;color:#fff;font-size:26px}
+.fbar input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:17px}
+#fList{flex:1;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
+#fList .msg{grid-column:1/-1;text-align:center;color:#8a93a6;padding-top:90px}
+#fList .hit img,#fList .hit i{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#35506b}
+#fList .hit p{margin:6px 0;font-size:12px;color:#fff}
+</style>
+<div id="srch" hidden>
+<div class="fbar"><button onclick="history.back()">‹</button><span>🔍</span><input id="q" type="search" placeholder="Search movies, series..."></div>
+<div id="fList"></div></div>
+<script>
+function searchList(){
+  const v=q.value.trim().toLowerCase();
+  const msg=t=>{const d=document.createElement('div');d.className='msg';d.textContent=t;fList.replaceChildren(d)};
+  if(!v) return msg('📦 Start typing to search titles');
+  const hits=[...(data.movies||[]),...(data.series||[])].filter(m=>String(m.title||'').toLowerCase().includes(v));
+  if(!hits.length) return msg('কিছু পাওয়া যায়নি');
+  fList.replaceChildren(...hits.map(m=>{
+    const c=document.createElement('div'), pic=document.createElement(m.poster?'img':'i'), p=document.createElement('p');
+    c.className='hit'; if(m.poster) pic.src=m.poster; p.textContent=m.title; c.append(pic,p);
+    c.onclick=()=>{history.back();setTimeout(()=>openDetails(m),100)};
+    return c;
+  }));
+}
+function openSearch(){history.pushState(null,'');q.value='';searchList();srch.hidden=false;q.focus()}
+q.oninput=searchList;
+addEventListener('popstate',()=>{srch.hidden=true});
 </script>
 </body>
 </html>
