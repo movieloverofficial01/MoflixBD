@@ -37,6 +37,12 @@ class MainActivity : Activity() {
             or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
             or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION) else View.SYSTEM_UI_FLAG_VISIBLE
+        // ফুলস্ক্রিন থেকে ফিরলে পাশে/ওপরে রয়ে যাওয়া ফাঁকা জায়গা সরানো
+        if (!on) for (ms in longArrayOf(100, 500, 1200)) web.postDelayed({
+            val root = web.parent as View
+            root.setPadding(0, 0, 0, 0)
+            root.requestApplyInsets()
+        }, ms)
     }
 
     private var isFull = false
@@ -55,6 +61,16 @@ class MainActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && isFull) immersive(true)
+    }
+
+    // স্ক্রিন ঘোরার পর পাশে/ওপরের ফাঁকা জায়গা নতুন করে হিসাব করা
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!isFull) web.post {
+            val root = web.parent as View
+            root.setPadding(0, 0, 0, 0)
+            root.requestApplyInsets()
+        }
     }
 
     override fun onBackPressed() {
