@@ -180,7 +180,6 @@ $('nav').innerHTML=[
  ['Home','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'],
  ['Movies','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m10 9 5 3-5 3zM6.5 7v.1M6.5 12v.1M6.5 17v.1M17.5 7v.1M17.5 17v.1"/></svg>'],
  ['Series','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="m10 8 5 3-5 3zM8 21h8"/></svg>'],
- ['Anime','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4q8 3 16 0v7c0 6-5 9-8 10-3-1-8-4-8-10z"/><path d="M7 10q1.5-2 3 0M14 10q1.5-2 3 0M8 14q4 4 8 0"/></svg>'],
  ['Categories','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><circle cx="17.5" cy="6.5" r="3.5"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>'],
  ['Downloads','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m-4-4 4 4 4-4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>']
 ].map(([n,i],k)=>`<button class="${k?'':'on'}"><span>${i}</span>${n}</button>`).join('');
@@ -472,9 +471,9 @@ nav button.on span svg *{fill:currentColor;fill-opacity:.45}
   function mark(b){
     btns().forEach(x=>x.classList.toggle('on',x===b));
     if(b===from) return;
-    const a=spot(from), z=spot(b), l=Math.min(from.offsetLeft,b.offsetLeft)+b.offsetWidth*.18;
-    const w=Math.abs(b.offsetLeft-from.offsetLeft)+b.offsetWidth*.64;
-    lamp.animate([a,{left:l+'px',width:w+'px',offset:.5},z],{duration:450,easing:'ease-in-out'});
+    const a=spot(from), z=spot(b), w=b.offsetWidth*.85;
+    const mid=(from.offsetLeft+b.offsetLeft)/2+(b.offsetWidth-w)/2;
+    lamp.animate([a,{left:mid+'px',width:w+'px',offset:.5},z],{duration:450,easing:'ease-in-out'});
     Object.assign(lamp.style,z); from=b;
   }
   window.pageRender=()=>{
@@ -520,7 +519,7 @@ nav button{font-size:12px;padding:12px 0 10px}
 nav button.on{background:none}
 #lamp::after{content:"";position:absolute;top:4px;left:-18%;right:-18%;height:62px;background:linear-gradient(#06b6cf55,#06b6cf00);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
 nav button.on span svg *{fill-opacity:1}
-nav button:nth-of-type(-n+4).on span svg *:not(:first-child){fill:none;stroke:var(--bar)}
+nav button:nth-of-type(-n+3).on span svg *:not(:first-child){fill:none;stroke:var(--bar)}
 nav button:last-of-type.on span svg *{fill:none;stroke-width:2.6}
 /* Android TV */
 .tv body{max-width:none;padding-left:150px}
@@ -573,5 +572,11 @@ if(/MCTV/.test(navigator.userAgent)){
   });
 }
 </script>
+<style>
+nav{isolation:isolate}
+nav button{z-index:1;-webkit-tap-highlight-color:transparent;outline:none}
+#lamp{z-index:0}
+nav button span svg *{transition:none}
+</style>
 </body>
 </html>
