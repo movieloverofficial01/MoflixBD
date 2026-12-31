@@ -372,7 +372,7 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
     fun pause() { saveProgress(); player.pause() }
 
     @JavascriptInterface
-    fun full() = act.runOnUiThread { setFull(true) }
+    fun full() = act.runOnUiThread { setFull(true); player.play(); wake() }
 
     fun key(e: android.view.KeyEvent): Boolean {
         val down = e.action == android.view.KeyEvent.ACTION_DOWN
