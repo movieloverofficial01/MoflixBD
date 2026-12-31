@@ -110,7 +110,6 @@ nav{z-index:4}
 
 
 <div class="grid" id="cats"></div>
-<div class="banner">🎬 My Cinema-তে স্বাগতম 🍿</div>
 
 <div class="head"><h2>COLLECTIONS</h2></div>
 <div class="row" id="cols"></div>
@@ -171,7 +170,7 @@ const movies=[
  {title:'Amar Movie 2',ep:'E2',color:'#7a4a22'},
  {title:'Amar Movie 3',ep:'E3',color:'#2f5d46'}
 ];
-setTimeout(()=>renderCW());
+addEventListener('DOMContentLoaded',()=>renderCW());
 
 const note=t=>{$('posts').innerHTML='<p style="grid-column:1/-1;text-align:center;padding:30px">'+t+'</p>'};
 note('মুভি লোড হচ্ছে...');
@@ -181,7 +180,7 @@ $('nav').innerHTML=[
  ['Home','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'],
  ['Movies','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m10 9 5 3-5 3zM6.5 7v.1M6.5 12v.1M6.5 17v.1M17.5 7v.1M17.5 17v.1"/></svg>'],
  ['Series','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="m10 8 5 3-5 3zM8 21h8"/></svg>'],
- ['Drama','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4q8 3 16 0v7c0 6-5 9-8 10-3-1-8-4-8-10z"/><path d="M7 10q1.5-2 3 0M14 10q1.5-2 3 0M8 14q4 4 8 0"/></svg>'],
+ ['Anime','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4q8 3 16 0v7c0 6-5 9-8 10-3-1-8-4-8-10z"/><path d="M7 10q1.5-2 3 0M14 10q1.5-2 3 0M8 14q4 4 8 0"/></svg>'],
  ['Categories','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><circle cx="17.5" cy="6.5" r="3.5"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>'],
  ['Downloads','<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m-4-4 4 4 4-4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>']
 ].map(([n,i],k)=>`<button class="${k?'':'on'}"><span>${i}</span>${n}</button>`).join('');
@@ -395,7 +394,7 @@ function renderCW(){
   box.replaceChildren(...l.map(x=>{
     const c=document.createElement('div'), img=document.createElement('img'), s=document.createElement('span'), p=document.createElement('p');
     c.className='movie'; c.style.setProperty('--p',Math.round(x.p/x.d*100)+'%');
-    img.src=x.img; img.hidden=!x.img; s.textContent='▶'; p.textContent=x.t; c.append(img,s,p);
+    img.src=x.img; img.hidden=!x.img; s.className='play'; p.textContent=x.t; c.append(img,s);
     c.onclick=()=>{
       const m=[...(data.movies||[]),...(data.series||[])].find(m=>m.title===x.t);
       if(!m) return;
@@ -417,13 +416,17 @@ function renderCW(){
 #fList .hit p{margin:6px 0;font-size:12px;color:#fff}
 </style>
 <div id="srch" hidden>
-<div class="fbar"><button onclick="history.back()">‹</button><span>🔍</span><input id="q" type="search" placeholder="Search movies, series..."></div>
+<div class="fbar"><button onclick="history.back()">‹</button><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2ee6c8" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="q" type="search" placeholder="Search movies, series..."></div>
 <div id="fList"></div></div>
 <script>
 function searchList(){
   const v=q.value.trim().toLowerCase();
   const msg=t=>{const d=document.createElement('div');d.className='msg';d.textContent=t;fList.replaceChildren(d)};
-  if(!v) return msg('📦 Start typing to search titles');
+  if(!v){
+    msg('');
+    fList.firstChild.innerHTML='<svg width="72" height="84" viewBox="0 0 72 84" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path stroke="#2ee6c8" d="M25 9q11-8 22 0"/><path stroke="#1f9e8a" d="M29 15q7-5 14 0"/><path stroke="#4a5570" d="M36 24 58 35v24L36 70 14 59V35ZM14 35l22 11 22-11M36 46v24"/></svg><p style="margin-top:18px;font-weight:700">Start typing to search titles</p>';
+    return;
+  }
   const hits=[...(data.movies||[]),...(data.series||[])].filter(m=>String(m.title||'').toLowerCase().includes(v));
   if(!hits.length) return msg('কিছু পাওয়া যায়নি');
   fList.replaceChildren(...hits.map(m=>{
@@ -436,6 +439,44 @@ function searchList(){
 function openSearch(){history.pushState(null,'');q.value='';searchList();srch.hidden=false;q.focus()}
 q.oninput=searchList;
 addEventListener('popstate',()=>{srch.hidden=true});
+</script>
+<style>
+.movie{height:100px;flex-basis:50%}
+.movie .play{width:40px;height:40px;background:#06b6cfdd;border:2px solid #fff;box-shadow:0 0 0 6px #06b6cf40,0 3px 10px #0008}
+.movie .play::after{content:"";border-left:13px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:4px}
+nav button.on{background:none;clip-path:none}
+nav button.on::before{display:none}
+nav button span{transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+nav button.on span{transform:translateY(-4px) scale(1.2)}
+#lamp{position:absolute;top:0;left:0;height:100%;pointer-events:none;background:linear-gradient(#06b6cf44,#06b6cf00);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);transition:transform .45s ease}
+#lamp::before{content:"";position:absolute;top:0;left:18%;right:18%;height:4px;border-radius:4px;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+#glow{position:absolute;top:0;left:0;height:5px;border-radius:5px;background:var(--cyan);box-shadow:0 0 14px 3px var(--cyan);opacity:0;pointer-events:none}
+</style>
+<script>
+// নিচের বারের নীল লাইট: উপরে লাফিয়ে বড় হয়ে নতুন আইকনে নামে
+(()=>{
+  const n=document.getElementById('nav'), lamp=document.createElement('i'), glow=document.createElement('i');
+  lamp.id='lamp'; glow.id='glow'; n.append(lamp,glow);
+  const cur=()=>n.querySelector('button.on')||n.querySelector('button');
+  const place=()=>{const b=cur();lamp.style.width=b.offsetWidth+'px';lamp.style.transform='translateX('+b.offsetLeft+'px)'};
+  let from=cur();
+  n.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    place();
+    if(b!==from){
+      const w=b.offsetWidth*.64, x=t=>t.offsetLeft+t.offsetWidth*.18;
+      glow.style.width=w+'px';
+      glow.animate([
+        {opacity:1,transform:`translate(${x(from)}px,0) scale(1)`},
+        {opacity:1,transform:`translate(${(x(from)+x(b))/2}px,-22px) scale(1.5,2)`,offset:.5},
+        {opacity:1,transform:`translate(${x(b)}px,18px) scale(.8,1)`,offset:.9},
+        {opacity:0,transform:`translate(${x(b)}px,18px) scale(.4,1)`}
+      ],{duration:550,easing:'ease-in-out'});
+    }
+    from=b;
+  });
+  addEventListener('resize',place); place();
+})();
 </script>
 </body>
 </html>
