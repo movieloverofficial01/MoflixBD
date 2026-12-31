@@ -487,7 +487,7 @@ nav button.on span svg *{fill:currentColor;fill-opacity:.45}
     pSel.replaceChildren(...Array.from({length:pages},(_,i)=>new Option((i+1)+' / '+pages,i))); pSel.value=no;
     pPrev.disabled=!no; pNext.disabled=no>=pages-1;
     pGrid.replaceChildren(...l.slice(no*20,no*20+20).map(m=>{
-      const c=document.createElement('div'), src=m.backdrop||m.poster, pic=document.createElement(src?'img':'i'), p=document.createElement('p');
+      const c=document.createElement('div'), src=m.poster||m.backdrop, pic=document.createElement(src?'img':'i'), p=document.createElement('p');
       if(src) pic.src=src; p.textContent=m.title; c.append(pic,p); c.onclick=()=>openDetails(m); return c;
     }));
     if(!l.length) pGrid.textContent='এখানে এখনো কিছু নেই';
@@ -510,6 +510,68 @@ nav button.on span svg *{fill:currentColor;fill-opacity:.45}
   });
   addEventListener('popstate',e=>{if(!(e.state&&e.state.page)&&kind){close();mark(btns()[0])}});
 })();
+</script>
+<style>
+/* poster */
+#pGrid{grid-template-columns:repeat(3,1fr)}
+#pGrid div img,#pGrid div i{aspect-ratio:2/3}
+/* nav: আলোর রশ্মি আর ভরাট আইকন */
+nav button{font-size:12px;padding:12px 0 10px}
+nav button.on{background:none}
+#lamp::after{content:"";position:absolute;top:4px;left:-18%;right:-18%;height:62px;background:linear-gradient(#06b6cf55,#06b6cf00);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
+nav button.on span svg *{fill-opacity:1}
+nav button:nth-of-type(-n+4).on span svg *:not(:first-child){fill:none;stroke:var(--bar)}
+nav button:last-of-type.on span svg *{fill:none;stroke-width:2.6}
+/* Android TV */
+.tv body{max-width:none;padding-left:150px}
+.tv nav{top:0;bottom:0;right:auto;width:150px;max-width:none;margin:0;flex-direction:column;justify-content:center;gap:6px}
+.tv nav button{flex:0 0 auto;font-size:14px}
+.tv #lamp{display:none}
+.tv nav button.on{background:linear-gradient(90deg,#06b6cf55,#06b6cf00);box-shadow:inset 4px 0 var(--cyan)}
+.tv #details,.tv #page,.tv #srch,.tv #prof{left:150px;max-width:none;bottom:0!important}
+.tv #pGrid,.tv #fList{grid-template-columns:repeat(6,1fr)}
+.tv .post img{max-height:45vh}
+.tv .movie{flex-basis:24%;height:130px}
+.tv #vp{height:min(45vw,62vh)}
+.tv :focus{outline:3px solid #fff!important;outline-offset:-3px}
+</style>
+<script>
+// TV রিমোট (D-pad) দিয়ে ঘোরা
+if(/MCTV/.test(navigator.userAgent)){
+  document.documentElement.classList.add('tv');
+  const sel='button,input,select,.movie,.post,#pGrid>div,.hit,#vp';
+  const list=()=>{
+    const top=['prof','srch','details'].map(i=>document.getElementById(i)).find(e=>e&&!e.hidden);
+    const roots=top?[top,document.getElementById('nav')]:[document.body];
+    return roots.flatMap(r=>[...r.querySelectorAll(sel)]).filter(e=>{
+      if(e.disabled||!e.getClientRects().length||(e.id!=='vp'&&e.closest('#vp'))) return false;
+      if(!top&&!page.hidden&&!e.closest('#page,nav,header')) return false;
+      e.tabIndex=0; return true;
+    });
+  };
+  addEventListener('keydown',e=>{
+    const a=document.activeElement, d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(e.key==='Enter'&&a){
+      if(a.id==='vp'&&window.Native&&frame.hidden){e.preventDefault();Native.full()}
+      else if(!['BUTTON','INPUT','SELECT'].includes(a.tagName)){e.preventDefault();a.click()}
+      return;
+    }
+    if(!d||(a&&a.tagName==='INPUT'&&d[0])) return;
+    e.preventDefault();
+    const all=list();
+    if(!all.includes(a)){all[0]&&all[0].focus();return}
+    const mid=x=>{const r=x.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}, c=mid(a);
+    let best,score=1e9;
+    for(const x of all){
+      if(x===a) continue;
+      const m=mid(x), dx=m[0]-c[0], dy=m[1]-c[1], fwd=dx*d[0]+dy*d[1];
+      if(fwd<=4) continue;
+      const v=fwd+3*Math.abs(dx*d[1]-dy*d[0]);
+      if(v<score){score=v;best=x}
+    }
+    if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}
+  });
+}
 </script>
 </body>
 </html>
