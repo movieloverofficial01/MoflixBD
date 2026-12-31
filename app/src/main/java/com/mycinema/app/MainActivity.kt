@@ -73,6 +73,16 @@ class MainActivity : Activity() {
         }
     }
 
+    fun isTv() = (getSystemService(UI_MODE_SERVICE) as android.app.UiModeManager)
+        .currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+
+    // ফুলস্ক্রিন প্লেয়ারে রিমোটের বাটন
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val n = inline
+        if (n != null && n.full && isTv() && n.key(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onBackPressed() {
         val o = over
         val n = inline
@@ -148,6 +158,11 @@ class MainActivity : Activity() {
         webView.webChromeClient = chrome
         webView.settings.userAgentString = webView.settings.userAgentString.replace("; wv", "")
         webView.settings.domStorageEnabled = true
+        if (isTv()) {
+            webView.settings.userAgentString += " MCTV"
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            webView.requestFocus()
+        }
         webView.settings.javaScriptEnabled = true
         val native = NativePlayer(this, webView)
         inline = native

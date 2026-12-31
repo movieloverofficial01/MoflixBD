@@ -371,7 +371,26 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
 
     fun pause() { saveProgress(); player.pause() }
 
+    @JavascriptInterface
+    fun full() = act.runOnUiThread { setFull(true) }
+
+    fun key(e: android.view.KeyEvent): Boolean {
+        val down = e.action == android.view.KeyEvent.ACTION_DOWN
+        when (e.keyCode) {
+            android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (down && e.repeatCount == 0) toggle()
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> if (down) player.seekBack()
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) player.seekForward()
+            android.view.KeyEvent.KEYCODE_DPAD_UP -> if (down) tracks("Audio", C.TRACK_TYPE_AUDIO)
+            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> if (down) tracks("Subtitle", C.TRACK_TYPE_TEXT)
+            else -> return false
+        }
+        if (down) wake()
+        return true
+    }
+
     fun setFull(on: Boolean) {
+        if (act.isTv()) box.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         if (on == full) return
         full = on
         locked = false
