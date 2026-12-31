@@ -539,10 +539,10 @@ nav button:last-of-type.on span svg *{fill:none;stroke-width:2.6}
 // TV রিমোট (D-pad) দিয়ে ঘোরা
 if(/MCTV/.test(navigator.userAgent)){
   document.documentElement.classList.add('tv');
-  const sel='button,input,select,.movie,.post,#pGrid>div,.hit,#vp';
+  const sel='button,input,select,.movie,.post,#pGrid>div,.hit,#vp,.rel>div';
   const list=()=>{
-    const top=['prof','srch','details'].map(i=>document.getElementById(i)).find(e=>e&&!e.hidden);
-    const roots=top?[top,document.getElementById('nav')]:[document.body];
+    const top=['prof','srch','tvd','details'].map(i=>document.getElementById(i)).find(e=>e&&!e.hidden);
+    const roots=top?(top.id==='tvd'?[top]:[top,document.getElementById('nav')]):[document.body];
     return roots.flatMap(r=>[...r.querySelectorAll(sel)]).filter(e=>{
       if(e.disabled||!e.getClientRects().length||(e.id!=='vp'&&e.closest('#vp'))) return false;
       if(!top&&!page.hidden&&!e.closest('#page,nav,header')) return false;
@@ -594,5 +594,66 @@ nav button span{transition:transform .15s ease-out}
 .tv .row{padding-top:12px;padding-bottom:12px}
 .tv #pGrid{padding:12px 16px 24px;gap:16px}
 </style>
+<style>
+.tv body{padding-left:76px}
+.tv nav{width:76px;gap:2px}
+.tv nav button{font-size:10px;padding:8px 0}
+.tv nav button span{height:22px}.tv nav button span svg{width:20px;height:20px}
+.tv #details,.tv #page,.tv #srch,.tv #prof{left:76px}
+.tv .posters{grid-template-columns:repeat(7,1fr)}
+.tv .post{font-size:11px}.tv .post p{padding:6px 4px}.tv .post img{max-height:none}
+.tv .movie{flex-basis:20%;height:96px}
+#tvd{position:fixed;inset:0;z-index:12;overflow-y:auto;background:#141c30 center/cover;color:#fff}
+#tvd[hidden]{display:none}
+#tvd .in{min-height:100%;box-sizing:border-box;padding:5vh 6vw;background:linear-gradient(90deg,#141c30 25%,#141c30cc 50%,#141c3000 80%)}
+#tvd h1{margin:0 0 2vh;font-size:4vw;max-width:60%}
+#tvd .tags span{display:inline-block;padding:4px 12px;border-radius:5px;margin-right:8px;font-size:1.5vw;font-weight:700;background:#f62d4f}
+#tvd .tags span+span{background:#0cbb3a}
+#tvd .story{max-width:52%;line-height:1.6;font-size:1.6vw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#tvd p{font-size:1.6vw}
+#tvd .btns{display:flex;flex-wrap:wrap;gap:14px;max-width:70%;margin:2vh 0}
+#tvd .btns button{padding:1.8vh 2.6vw;border:0;border-radius:10px;background:#ffffff55;color:#fff;font-size:1.7vw;font-weight:700}
+#tvd .btns button:focus{background:#fff;color:#141c30}
+#tvd .rel{display:flex;gap:14px;overflow-x:auto;padding:14px 6px}
+#tvd .rel div{flex:0 0 11.5vw;border-radius:10px;aspect-ratio:2/3;background:#35506b center/cover}
+#tvd .rel div:focus{outline:5px solid #fff!important;transform:scale(1.08)}
+</style>
+<div id="tvd" hidden></div>
+<script>
+// TV-র আলাদা ডিটেইলস পেজ
+if(document.documentElement.classList.contains('tv')){
+  const phone=openDetails;
+  const mk=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
+  const arr=v=>Array.isArray(v)?v:String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const playNow=()=>{
+    if(!link) return;
+    if(!frame.hidden){const u=frame.src;frame.src='about:blank';location.href='embed:'+encodeURIComponent(u);return}
+    if(window.Native){Native.show(link,player.querySelector('track')?.src||'',0,0,1,1);Native.full()}
+  };
+  openDetails=m=>{
+    phone(m);
+    const box=mk('div',0,'in'), tags=mk('div',0,'tags'), btns=mk('div',0,'btns');
+    tvd.style.backgroundImage='url("'+encodeURI(m.backdrop||m.poster||'')+'")';
+    tags.append(mk('span',m.type==='series'?'Series':'Movie'),...arr(m.language).slice(0,1).map(x=>mk('span',x.toUpperCase())));
+    const btn=(t,f)=>{const b=mk('button',t);b.onclick=()=>f(b);btns.append(b);return b};
+    const first=btn('▶ Play',playNow);
+    if(m.trailer) btn('Trailer',()=>location.href='embed:'+encodeURIComponent(String(m.trailer).replace('watch?v=','embed/')));
+    const watch=btn(dWatch.textContent||'+ WatchList',b=>{dWatch.click();b.textContent=dWatch.textContent});
+    btn('⤓ Download',()=>dDown.click());
+    const srv=()=>[...dServers.children].filter(c=>!c.disabled);
+    let at=0;
+    if(srv().length>1) btn('Server: '+srv()[0].textContent,b=>{const l=srv();at=(at+1)%l.length;l[at].click();b.textContent='Server: '+l[at].textContent});
+    const eps=mk('div',0,'btns');
+    [...dEps.children].forEach(c=>{const b=mk('button',c.textContent);b.onclick=()=>{c.click();playNow()};eps.append(b)});
+    const cats=arr(m.category), all=[...(data.movies||[]),...(data.series||[])].filter(x=>x!==m);
+    const same=all.filter(x=>arr(x.category).some(c=>cats.includes(c)));
+    const rel=mk('div',0,'rel');
+    (same.length?same:all).slice(0,12).forEach(x=>{const c=mk('div');c.style.backgroundImage='url("'+encodeURI(x.poster||'')+'")';c.tabIndex=0;c.onclick=()=>openDetails(x);rel.append(c)});
+    box.append(mk('h1',m.title),tags,mk('p',[m.releaseDate||m.year,cats.join(', ')].filter(Boolean).join(' · ')),mk('p',m.description||m.storyline||'','story'),btns,eps,mk('p','আরও দেখুন'),rel);
+    tvd.replaceChildren(box); tvd.hidden=false; tvd.scrollTop=0; first.focus();
+  };
+  addEventListener('popstate',()=>{tvd.hidden=true});
+}
+</script>
 </body>
 </html>
