@@ -55,13 +55,25 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
     // আইকনগুলো নিজে আঁকা, তাই আলাদা resource ফাইল লাগে না (24x24 গ্রিড)
     private inner class Icon(var kind: String, val run: () -> Unit) : View(act) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        init { setOnClickListener { run(); wake() } }
+        init { setOnClickListener { run(); wake() }; if (act.isTv()) isFocusable = true }
+        override fun onFocusChanged(gain: Boolean, direction: Int, previous: android.graphics.Rect?) {
+            super.onFocusChanged(gain, direction, previous)
+            invalidate()
+        }
         fun set(k: String) { if (k != kind) { kind = k; invalidate() } }
         override fun onDraw(c: Canvas) {
+            val tv = act.isTv()
+            // TV-তে বাছাই করা বাটনের পেছনে নীল গোল বৃত্ত
+            if (tv && isFocused) {
+                val r = minOf(width, height, dp(if (kind.startsWith("big")) 64 else 44)) / 2f
+                p.style = Paint.Style.FILL; p.color = cyan
+                c.drawCircle(width / 2f, height / 2f, r, p)
+            }
             val u = minOf(width, height, dp(if (kind.startsWith("big")) 64 else 40)) / if (kind.startsWith("big")) 24f else 36f
             c.translate(width / 2f - 12 * u, height / 2f - 12 * u)
             c.scale(u, u)
-            if (kind.startsWith("big")) {
+            if (kind.startsWith("big") && tv) c.scale(.5f, .5f, 12f, 12f)
+            else if (kind.startsWith("big")) {
                 p.style = Paint.Style.FILL; p.color = 0x5506B6CF; c.drawCircle(12f, 12f, 12f, p)
                 p.style = Paint.Style.STROKE; p.strokeWidth = .7f; p.color = cyan; c.drawCircle(12f, 12f, 11.6f, p)
                 c.scale(.5f, .5f, 12f, 12f)
@@ -478,7 +490,7 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
         if (v is SeekBar || v.hasOnClickListeners()) {
             v.isFocusable = true
             v.setOnFocusChangeListener { x, on ->
-                x.foreground = if (!on) null else {
+                x.foreground = if (!on || x is Icon) null else {
                     val ring = GradientDrawable().apply {
                         setColor(0x4406B6CF); setStroke(dp(3), cyan)
                         if (x is Icon) shape = GradientDrawable.OVAL else cornerRadius = dp(22).toFloat()
@@ -514,7 +526,7 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
             if (picked != null) {
                 val ok = e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == android.view.KeyEvent.KEYCODE_ENTER
                 if (ok && e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0)
-                    picked.animate().scaleX(1.35f).scaleY(1.35f).setDuration(110)
+                    picked.animate().scaleX(1.1f).scaleY(1.1f).setDuration(110)
                         .withEndAction { picked.animate().scaleX(1f).scaleY(1f).setDuration(110).start() }.start()
                 return false
             }
