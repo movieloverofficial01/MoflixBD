@@ -480,7 +480,7 @@ nav button.on span svg *{fill:currentColor;fill-opacity:.45}
   window.pageRender=()=>{
     if(!kind) return;
     const mv=data.movies||[], sr=data.series||[];
-    let l=kind==='Movies'?[...mv]:kind==='Series'?[...sr]:[...mv,...sr].filter(m=>/anime/i.test(String(m.category||'')));
+    let l=kind==='Movies'?[...mv]:kind==='Series'?[...sr]:[...mv,...sr].filter(m=>new RegExp(kind,'i').test(String(m.category||'')));
     l.sort((a,b)=>az?String(a.title).localeCompare(String(b.title)):(b.createdAt||0)-(a.createdAt||0));
     const pages=Math.max(1,Math.ceil(l.length/20)); no=Math.min(no,pages-1);
     pTitle.textContent=kind;
@@ -500,7 +500,7 @@ nav button.on span svg *{fill:currentColor;fill-opacity:.45}
     const b=e.target.closest('button'); if(!b) return;
     mark(b);
     b.querySelector('span').animate([{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'});
-    if(['Movies','Series','Anime'].includes(name(b))){
+    if(['Movies','Series','Drama','Anime'].includes(name(b))){
       history[history.state&&history.state.page?'replaceState':'pushState']({page:name(b)},'');
       kind=name(b); no=0;
       page.style.top=document.querySelector('header').offsetHeight+'px';
@@ -704,6 +704,44 @@ if(document.documentElement.classList.contains('tv')){
   window.pageRender=()=>{old();draw()};
   addEventListener('DOMContentLoaded',draw);
   addEventListener('popstate',()=>setTimeout(draw,50));
+}
+</script>
+<style>
+.tv body{padding-left:104px}
+.tv header{position:fixed;top:0;left:0;right:0;height:64px;z-index:6;background:#141c30;justify-content:flex-start;gap:12px;padding:0 20px;box-sizing:border-box}
+.tv header .brand{font-size:21px;font-weight:700;color:#fff;margin-right:auto}
+.tv nav{top:64px;width:104px;background:#141c30;border:0;justify-content:flex-start;gap:0;padding:6px 0}
+.tv nav button{flex:1 1 0!important;max-height:68px;width:100%;padding:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:#e8ecf5}
+.tv nav button span{height:auto!important;transform:none!important}
+.tv nav button span svg{width:25px!important;height:25px!important}
+.tv nav button span svg *{fill:none!important;stroke:currentColor!important;stroke-width:1.9!important}
+.tv nav button.on{color:#1fc4f4;background:#1fc4f433!important;box-shadow:inset -4px 0 #1fc4f4!important}
+.tv nav button.on[data-k=Home] span svg *{fill:currentColor!important}
+.tv #details,.tv #page,.tv #srch,.tv #prof,.tv #tvh{left:104px}
+.tv #page,.tv #tvh{top:64px!important}
+.tv #tvh{padding-top:0}
+</style>
+<script>
+if(document.documentElement.classList.contains('tv')){
+  const h=document.querySelector('header'), brand=document.createElement('span');
+  brand.className='brand'; brand.textContent='MoflixBD'; h.children[0].after(brand);
+  const n=document.getElementById('nav');
+  const icons={
+    Home:'<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    Search:'<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>',
+    Movies:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 8.5v7l6-3.5zM6 7h.1M6 12h.1M6 17h.1M18 7h.1M18 17h.1"/>',
+    Series:'<rect x="3" y="4" width="18" height="13" rx="3"/><path d="M10 7.5v6l5-3zM8 21h8"/>',
+    Drama:'<path d="M4 4q8 3 16 0v8c0 5-5 9-8 9s-8-4-8-9z"/><path d="M7.5 10q1.5-2 3 0M13.5 10q1.5-2 3 0M8 14q4 5 8 0z"/>',
+    Categories:'<rect x="4" y="3" width="6.5" height="6.5" rx="1.5"/><circle cx="17" cy="6.3" r="3.3"/><rect x="4" y="14" width="6.5" height="6.5" rx="1.5"/><rect x="13.8" y="14" width="6.5" height="6.5" rx="1.5"/>',
+    Downloads:'<path d="M12 3v11M7 10l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'
+  };
+  const keys=Object.keys(icons);
+  const drama=document.createElement('button'); drama.textContent='Drama'; n.append(drama);
+  [...n.querySelectorAll('button')].forEach(b=>{
+    const k=keys.find(k=>b.textContent.trim()===k); if(!k) return;
+    b.dataset.k=k; b.style.order=keys.indexOf(k);
+    b.innerHTML='<span><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg></span>'+k;
+  });
 }
 </script>
 </body>
