@@ -93,7 +93,12 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
                     if (kind == "mute") { line(15f, 9f, 21f, 15f); line(21f, 9f, 15f, 15f) }
                     else c.drawArc(8f, 6f, 20f, 18f, -50f, 100f, false, p)
                 }
-                "fit" -> { c.drawRect(3f, 5f, 21f, 19f, p); p.style = Paint.Style.FILL; c.drawRect(7f, 9f, 17f, 15f, p) }
+                "r0" -> { c.drawRect(2f, 4f, 22f, 20f, p); p.style = Paint.Style.FILL; c.drawRect(5f, 8f, 19f, 16f, p) }
+                "r1" -> { line(6f, 1f, 6f, 18f, 23f, 18f); line(1f, 6f, 18f, 6f, 18f, 23f) }
+                "r2" -> { c.drawRect(2f, 4f, 22f, 20f, p); line(6f, 12f, 18f, 12f); line(9f, 9f, 6f, 12f, 9f, 15f); line(15f, 9f, 18f, 12f, 15f, 15f) }
+                "r3" -> { line(4f, 4f, 20f, 20f); line(20f, 4f, 4f, 20f); for (n in 0..3) { line(4f, 9f, 4f, 4f, 9f, 4f); c.rotate(90f, 12f, 12f) } }
+                "r4", "r5" -> { c.drawRect(1f, 5f, 23f, 19f, p); p.style = Paint.Style.FILL; p.textSize = 8f; p.textAlign = Paint.Align.CENTER
+                    c.drawText(if (kind == "r4") "16:9" else "4:3", 12f, 15f, p) }
                 "cc" -> { c.drawRect(2f, 5f, 22f, 19f, p); p.style = Paint.Style.FILL; p.textSize = 8f; p.textAlign = Paint.Align.CENTER; c.drawText("CC", 12f, 15f, p) }
                 "gear" -> { c.drawCircle(12f, 12f, 3f, p); c.drawCircle(12f, 12f, 7f, p)
                     for (i in 0..7) { line(12f, 2f, 12f, 5f); c.rotate(45f, 12f, 12f) } }
@@ -122,7 +127,8 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
     }
 
     private fun tracks(title: String, type: Int) =
-        TrackSelectionDialogBuilder(act, title, player, type).build().show()
+        TrackSelectionDialogBuilder(act, title, player, type)
+            .setShowDisableOption(type == C.TRACK_TYPE_TEXT).build().show()
     private fun toggle() { if (player.isPlaying) player.pause() else { if (player.playbackState == 4) player.seekTo(0); player.play() } }
     private fun servers() = web.evaluateJavascript("[...dServers.children].filter(b=>!b.disabled).map(b=>b.textContent).join('|')") { r ->
         val list = r.trim('"').split("|").toTypedArray()
@@ -139,14 +145,28 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
 
     private var server = "Server"
     private val loading = ProgressBar(act).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(cyan) }
-    private val fast = pill {}.apply { text = "2x ▶▶"; visibility = View.GONE }
+    private val fast = pill {}.apply {
+        text = android.text.SpannableString("2.0x  ▶▶").apply {
+            setSpan(android.text.style.ForegroundColorSpan(0xFFFF9B73.toInt()), 6, 8, 0)
+        }
+        textSize = 15f
+        setPadding(dp(18), dp(10), dp(18), dp(10))
+        background = GradientDrawable().apply { setColor(0xDD3A3A3C.toInt()); cornerRadius = dp(30).toFloat() }
+        visibility = View.GONE
+    }
     private var oldSpeed = 1f
     private var holding = false
 
     // এক ট্যাপ: কন্ট্রোল, ডাবল ট্যাপ: ১০ সেকেন্ড, চেপে ধরলে: 2x
     private fun gestures(tap: View) {
         val g = GestureDetector(act, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent) = true
+            override fun onDown(e: MotionEvent): Boolean { swipe = -1f; return true }
+            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+                if (!full || locked || holding || e1 == null || tap.height == 0) return false
+                if (Math.abs(distanceY) < Math.abs(distanceX)) return false
+                slide(e1.x > tap.width / 2, distanceY / (tap.height * .8f))
+                return true
+            }
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (ui.visibility == View.VISIBLE || (locked && lock.visibility == View.VISIBLE)) {
                     ui.visibility = View.GONE; lock.visibility = View.GONE
@@ -186,14 +206,85 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
     private val big = Icon("bigplay") { toggle() }
     private val small = Icon("play") { toggle() }
     private val vol = Icon("vol") { player.volume = if (player.volume > 0f) 0f else 1f }
-    private val fit = Icon("fit") {
-        view.resizeMode = if (view.resizeMode == AspectRatioFrameLayout.RESIZE_MODE_FIT)
-            AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+    private var ratio = 0
+    private val fit: Icon = Icon("r0") {
+        applyRatio((ratio + 1) % 6)
+        Toast.makeText(act, arrayOf("Fit Screen", "Crop", "Full Width", "Stretch", "16:9", "4:3")[ratio], Toast.LENGTH_SHORT).show()
     }
+    private fun applyRatio(n: Int) {
+        ratio = n
+        fit.set("r$n")
+        view.resizeMode = when (n) {
+            0 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            2 -> AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH
+            else -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+        }
+        var w = -1
+        var h = -1
+        if (n >= 4 && box.width > 0 && box.height > 0) {
+            val r = if (n == 4) 16f / 9f else 4f / 3f
+            if (box.width.toFloat() / box.height > r) { h = box.height; w = (h * r).toInt() }
+            else { w = box.width; h = (w / r).toInt() }
+        }
+        view.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
+    }
+
+    // সাউন্ড আর ব্রাইটনেসের স্লাইডার
+    private inner class Level : View(act) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        var value = 0f
+        var icon = ""
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat()
+            val top = dp(28).toFloat()
+            val bottom = height - dp(28).toFloat()
+            p.color = 0xAA000000.toInt(); c.drawRoundRect(0f, 0f, w, height.toFloat(), w / 2, w / 2, p)
+            p.color = 0x55FFFFFF; c.drawRoundRect(w * .42f, top, w * .58f, bottom, w, w, p)
+            p.color = cyan; c.drawRoundRect(w * .42f, bottom - (bottom - top) * value, w * .58f, bottom, w, w, p)
+            p.color = Color.WHITE; p.textAlign = Paint.Align.CENTER; p.textSize = dp(12).toFloat()
+            c.drawText("${(value * 100).toInt()}", w / 2, dp(19).toFloat(), p)
+            c.drawText(icon, w / 2, height - dp(9).toFloat(), p)
+        }
+    }
+    private val level = Level().apply { visibility = View.GONE }
+    private val hideLevel = Runnable { level.visibility = View.GONE }
+    private val sound = act.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+    private var swipe = -1f
+
+    // ডান পাশে সোয়াইপ: সাউন্ড (স্লাইডার বামে), বাম পাশে: ব্রাইটনেস (স্লাইডার ডানে)
+    private fun slide(right: Boolean, delta: Float) {
+        val stream = android.media.AudioManager.STREAM_MUSIC
+        val max = sound.getStreamMaxVolume(stream)
+        if (swipe < 0f) {
+            val now = act.window.attributes.screenBrightness
+            swipe = if (right) sound.getStreamVolume(stream).toFloat() / max else if (now < 0f) .5f else now
+        }
+        swipe = (swipe + delta).coerceIn(0f, 1f)
+        if (right) {
+            player.volume = 1f
+            sound.setStreamVolume(stream, Math.round(swipe * max), 0)
+        } else {
+            act.window.attributes = act.window.attributes.apply { screenBrightness = maxOf(swipe, .01f) }
+        }
+        level.value = swipe
+        level.icon = if (right) "🔊" else "☀"
+        level.layoutParams = FrameLayout.LayoutParams(dp(44), dp(190),
+            Gravity.CENTER_VERTICAL or (if (right) Gravity.START else Gravity.END)).apply { setMargins(dp(40), 0, dp(40), 0) }
+        level.visibility = View.VISIBLE
+        level.invalidate()
+        handler.removeCallbacks(hideLevel)
+        handler.postDelayed(hideLevel, 900)
+    }
+
     private val fs = Icon("full") { setFull(!full) }
     private val lock: Icon = Icon("open") { locked = !locked; layoutUi() }
     private val now = time()
-    private val total = time()
+    private var remain = false
+    private val total = time().apply {
+        setPadding(dp(6), dp(8), dp(4), dp(8))
+        setOnClickListener { remain = !remain; wake() }
+    }
     private val seek = SeekBar(act)
     private var dragging = false
     private val handler = Handler(Looper.getMainLooper())
@@ -256,7 +347,7 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
             small.set(if (player.isPlaying) "pause" else "play")
             vol.set(if (player.volume > 0f) "vol" else "mute")
             val d = maxOf(player.duration, 0)
-            total.text = fmt(d)
+            total.text = if (remain) "-" + fmt(d - player.currentPosition) else fmt(d)
             if (!dragging) {
                 now.text = fmt(player.currentPosition)
                 seek.progress = if (d > 0) (player.currentPosition * 1000 / d).toInt() else 0
@@ -320,6 +411,7 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
             }
         })
         box.addView(loading, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
+        box.addView(level, FrameLayout.LayoutParams(dp(44), dp(190), Gravity.CENTER))
         box.addView(fast, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         box.addView(lock, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dp(30) })
         layoutUi()
@@ -374,15 +466,35 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
     @JavascriptInterface
     fun full() = act.runOnUiThread { setFull(true); player.play(); wake() }
 
+    // সব বাটন রিমোটে বাছাই করার যোগ্য, বাছাই হলে সাদা বর্ডার
+    private fun focusable(v: View) {
+        if (v is ViewGroup) for (i in 0 until v.childCount) focusable(v.getChildAt(i))
+        if (v is SeekBar || v.hasOnClickListeners()) {
+            v.isFocusable = true
+            v.setOnFocusChangeListener { x, on ->
+                x.foreground = if (on) GradientDrawable().apply { setStroke(dp(3), Color.WHITE); cornerRadius = dp(10).toFloat() } else null
+                if (on) wake()
+            }
+        }
+    }
+
     fun key(e: android.view.KeyEvent): Boolean {
+        val media = e.keyCode == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+        if (!media && ui.visibility == View.VISIBLE) {
+            val arrow = e.keyCode in android.view.KeyEvent.KEYCODE_DPAD_UP..android.view.KeyEvent.KEYCODE_DPAD_CENTER
+            if (!arrow && e.keyCode != android.view.KeyEvent.KEYCODE_ENTER) return false
+            wake()
+            if (ui.findFocus() != null) return false
+            big.requestFocus()
+            return true
+        }
         val down = e.action == android.view.KeyEvent.ACTION_DOWN
         when (e.keyCode) {
             android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
             android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (down && e.repeatCount == 0) toggle()
             android.view.KeyEvent.KEYCODE_DPAD_LEFT -> if (down) player.seekBack()
             android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) player.seekForward()
-            android.view.KeyEvent.KEYCODE_DPAD_UP -> if (down) tracks("Audio", C.TRACK_TYPE_AUDIO)
-            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> if (down) tracks("Subtitle", C.TRACK_TYPE_TEXT)
+            android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN -> if (down) { wake(); big.requestFocus() }
             else -> return false
         }
         if (down) wake()
@@ -390,11 +502,17 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
     }
 
     fun setFull(on: Boolean) {
-        if (act.isTv()) box.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        if (act.isTv()) {
+            box.descendantFocusability = if (on) ViewGroup.FOCUS_AFTER_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            if (on) { focusable(ui); handler.postDelayed({ wake(); big.requestFocus() }, 300) }
+            else web.requestFocus()
+        }
         if (on == full) return
         full = on
         locked = false
-        if (!on) view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+        applyRatio(0)
+        level.visibility = View.GONE
+        if (!on) act.window.attributes = act.window.attributes.apply { screenBrightness = -1f }
         layoutUi()
         (box.parent as ViewGroup).removeView(box)
         if (on) (act.window.decorView as ViewGroup).addView(box, FrameLayout.LayoutParams(-1, -1))
