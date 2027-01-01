@@ -692,7 +692,7 @@ if(document.documentElement.classList.contains('tv')){
       l.slice(0,12).forEach(m=>{
         const c=el('div','c'), img=el('img'); img.loading='lazy'; img.decoding='async'; if(m.poster) img.src=m.poster;
         c.append(img,el('p',0,m.title)); c.tabIndex=0; c.onclick=()=>openDetails(m);
-        c.onfocus=()=>{clearTimeout(timer);timer=setTimeout(()=>show(m),250)};
+        c.onfocus=()=>{clearTimeout(timer);timer=setTimeout(()=>show(m),600)};
         r.append(c);
       });
       tvh.append(el('h3',0,t),r);
@@ -759,14 +759,22 @@ if(document.documentElement.classList.contains('tv')){
   const open=()=>['prof','srch','tvd','details','page'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden});
   const rows=()=>[...box.querySelectorAll('.r')];
   let last=[0,0];
+  const runs=new Map();
+  const slide=(el,prop,to)=>{
+    cancelAnimationFrame(runs.get(el));
+    to=Math.max(0,Math.min(to,prop==='scrollTop'?el.scrollHeight-el.clientHeight:el.scrollWidth-el.clientWidth));
+    const from=el[prop], t0=performance.now();
+    const step=t=>{const k=Math.max(0,Math.min((t-t0)/130,1)); el[prop]=from+(to-from)*k*(2-k); if(k<1) runs.set(el,requestAnimationFrame(step))};
+    runs.set(el,requestAnimationFrame(step));
+  };
   // কার্ডে ফোকাস, আর অ্যানিমেশনসহ ওপরে-নিচে ও পাশে সরা
   const pick=(ri,ci)=>{
     const all=rows(); if(!all.length) return;
     ri=Math.max(0,Math.min(ri,all.length-1));
     const r=all[ri], c=r.children[Math.max(0,Math.min(ci,r.children.length-1))];
     last=[ri,ci]; c.focus({preventScroll:true});
-    box.scrollTo({top:ri?r.previousElementSibling.offsetTop-8:0,behavior:'smooth'});
-    r.scrollTo({left:c.offsetLeft-r.offsetLeft-24,behavior:'smooth'});
+    slide(box,'scrollTop',ri?r.previousElementSibling.offsetTop-8:0);
+    slide(r,'scrollLeft',c.offsetLeft-r.offsetLeft-24);
   };
   // অ্যাপ খুললে প্রথম সারির প্রথম মুভি সিলেক্ট থাকবে
   const restore=()=>{const a=document.activeElement; if(!open()&&(!a||a===document.body)) pick(...last)};
@@ -784,9 +792,14 @@ if(document.documentElement.classList.contains('tv')){
       else if(k==='ArrowDown'){used();pick(ri+1,ci)}
       else if(k==='ArrowUp'){used(); ri?pick(ri-1,ci):prof().focus()}
     }else if(a===home()&&k==='ArrowUp'){used();prof().focus()}
-    else if(a===prof()&&k==='ArrowDown'&&document.getElementById('prof').hidden){used();home().focus()}
+    else if(a===prof()&&k==='ArrowDown'&&document.getElementById('prof').hidden){used();open()?home().focus():pick(...last)}
   },true);
 }
 </script>
+<style>
+.tv #tvh .c{transition:transform .08s!important;scroll-margin:0}
+.tv #tvh .c:focus{transform:scale(1.07)}
+.tv button:focus,.tv select:focus{transform:scale(1.03)}
+</style>
 </body>
 </html>
