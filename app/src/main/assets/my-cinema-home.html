@@ -574,7 +574,7 @@ if(/MCTV/.test(navigator.userAgent)){
       const v=fwd+3*Math.abs(dx*d[1]-dy*d[0]);
       if(v<score){score=v;best=x}
     }
-    if(best){best.focus();best.scrollIntoView({block:'center',inline:'nearest'})}
+    if(best){best.focus();best.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'})}
   });
 }
 </script>
@@ -742,6 +742,50 @@ if(document.documentElement.classList.contains('tv')){
     b.dataset.k=k; b.style.order=keys.indexOf(k);
     b.innerHTML='<span><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg></span>'+k;
   });
+}
+</script>
+<style>
+.tv header [aria-label=Search]{display:none}
+.tv #tvh .r{padding:22px 18px}
+.tv #tvh .c{transition:transform .15s!important}
+.tv #tvh .c:focus{transform:scale(1.1);position:relative;z-index:2;background:#1f2a44}
+.tv header button:focus{outline:4px solid #fff;border-radius:50%}
+</style>
+<script>
+if(document.documentElement.classList.contains('tv')){
+  const box=document.getElementById('tvh'), n=document.getElementById('nav');
+  const prof=()=>document.querySelector('header [aria-label=Profile]');
+  const home=()=>n.querySelector('[data-k=Home]');
+  const open=()=>['prof','srch','tvd','details','page'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden});
+  const rows=()=>[...box.querySelectorAll('.r')];
+  let last=[0,0];
+  // কার্ডে ফোকাস, আর অ্যানিমেশনসহ ওপরে-নিচে ও পাশে সরা
+  const pick=(ri,ci)=>{
+    const all=rows(); if(!all.length) return;
+    ri=Math.max(0,Math.min(ri,all.length-1));
+    const r=all[ri], c=r.children[Math.max(0,Math.min(ci,r.children.length-1))];
+    last=[ri,ci]; c.focus({preventScroll:true});
+    box.scrollTo({top:ri?r.previousElementSibling.offsetTop-8:0,behavior:'smooth'});
+    r.scrollTo({left:c.offsetLeft-r.offsetLeft-24,behavior:'smooth'});
+  };
+  // অ্যাপ খুললে প্রথম সারির প্রথম মুভি সিলেক্ট থাকবে
+  const restore=()=>{const a=document.activeElement; if(!open()&&(!a||a===document.body)) pick(...last)};
+  const old=window.pageRender;
+  window.pageRender=()=>{old();restore()};
+  addEventListener('DOMContentLoaded',()=>setTimeout(restore));
+  addEventListener('popstate',()=>setTimeout(restore,120));
+  addEventListener('keydown',e=>{
+    const a=document.activeElement, k=e.key;
+    const used=()=>{e.preventDefault();e.stopImmediatePropagation()};
+    if(a&&a.matches('#tvh .c')){
+      const ri=rows().indexOf(a.parentNode), ci=[...a.parentNode.children].indexOf(a);
+      if(k==='ArrowLeft'){used(); ci?pick(ri,ci-1):home().focus()}
+      else if(k==='ArrowRight'){used();pick(ri,ci+1)}
+      else if(k==='ArrowDown'){used();pick(ri+1,ci)}
+      else if(k==='ArrowUp'){used(); ri?pick(ri-1,ci):prof().focus()}
+    }else if(a===home()&&k==='ArrowUp'){used();prof().focus()}
+    else if(a===prof()&&k==='ArrowDown'&&document.getElementById('prof').hidden){used();home().focus()}
+  },true);
 }
 </script>
 </body>
