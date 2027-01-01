@@ -365,15 +365,21 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
         for (v in listOf(quality, audio, more, subs))
             top.addView(v, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) })
         val mid = row().apply { gravity = Gravity.CENTER }
-        mid.addView(Icon("back10") { player.seekBack() }, dp(56), dp(56))
+        if (!act.isTv()) mid.addView(Icon("back10") { player.seekBack() }, dp(56), dp(56))
         mid.addView(big, LinearLayout.LayoutParams(dp(68), dp(68)).apply { setMargins(dp(48), 0, dp(48), 0) })
-        mid.addView(Icon("fwd10") { player.seekForward() }, dp(56), dp(56))
+        if (!act.isTv()) mid.addView(Icon("fwd10") { player.seekForward() }, dp(56), dp(56))
         seek.max = 1000
+        seek.keyProgressIncrement = 5
         seek.progressTintList = android.content.res.ColorStateList.valueOf(cyan)
         seek.thumbTintList = seek.progressTintList
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, v: Int, user: Boolean) {
-                if (user) now.text = fmt(maxOf(player.duration, 0) * v / 1000)
+                if (user) {
+                    val at = maxOf(player.duration, 0) * v / 1000
+                    now.text = fmt(at)
+                    // রিমোটে টানলে সাথে সাথে ওই জায়গায় যাবে
+                    if (!dragging && player.duration > 0) { player.seekTo(at); wake() }
+                }
             }
             override fun onStartTrackingTouch(s: SeekBar) { dragging = true }
             override fun onStopTrackingTouch(s: SeekBar) {
@@ -472,19 +478,46 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
         if (v is SeekBar || v.hasOnClickListeners()) {
             v.isFocusable = true
             v.setOnFocusChangeListener { x, on ->
-                x.foreground = if (on) GradientDrawable().apply { setStroke(dp(3), Color.WHITE); cornerRadius = dp(10).toFloat() } else null
+                x.foreground = if (!on) null else {
+                    val ring = GradientDrawable().apply {
+                        setColor(0x4406B6CF); setStroke(dp(3), cyan)
+                        if (x is Icon) shape = GradientDrawable.OVAL else cornerRadius = dp(22).toFloat()
+                    }
+                    if (x !is Icon) ring else {
+                        val dx = maxOf(x.width - x.height, 0) / 2
+                        val dy = maxOf(x.height - x.width, 0) / 2
+                        android.graphics.drawable.InsetDrawable(ring, dx, dy, dx, dy)
+                    }
+                }
                 if (on) wake()
             }
         }
     }
 
     fun key(e: android.view.KeyEvent): Boolean {
+        // প্যানেল খোলা থাকলে প্রথম Back শুধু প্যানেল লুকাবে
+        if (e.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+            if (ui.visibility != View.VISIBLE) return false
+            if (e.action == android.view.KeyEvent.ACTION_UP) {
+                handler.removeCallbacks(idle)
+                ui.visibility = View.GONE
+                lock.visibility = View.GONE
+            }
+            return true
+        }
         val media = e.keyCode == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
         if (!media && ui.visibility == View.VISIBLE) {
             val arrow = e.keyCode in android.view.KeyEvent.KEYCODE_DPAD_UP..android.view.KeyEvent.KEYCODE_DPAD_CENTER
             if (!arrow && e.keyCode != android.view.KeyEvent.KEYCODE_ENTER) return false
             wake()
-            if (ui.findFocus() != null) return false
+            val picked = ui.findFocus()
+            if (picked != null) {
+                val ok = e.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == android.view.KeyEvent.KEYCODE_ENTER
+                if (ok && e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0)
+                    picked.animate().scaleX(1.35f).scaleY(1.35f).setDuration(110)
+                        .withEndAction { picked.animate().scaleX(1f).scaleY(1f).setDuration(110).start() }.start()
+                return false
+            }
             big.requestFocus()
             return true
         }
@@ -492,8 +525,14 @@ class NativePlayer(private val act: MainActivity, private val web: WebView) {
         when (e.keyCode) {
             android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
             android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (down && e.repeatCount == 0) toggle()
-            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> if (down) player.seekBack()
-            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> if (down) player.seekForward()
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                if (down) { player.seekBack(); Toast.makeText(act, "⏪ 10s", Toast.LENGTH_SHORT).show() }
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (down) { player.seekForward(); Toast.makeText(act, "10s ⏩", Toast.LENGTH_SHORT).show() }
+                return true
+            }
             android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN -> if (down) { wake(); big.requestFocus() }
             else -> return false
         }
