@@ -102,7 +102,7 @@ object Notifier {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "নতুন মুভি", NotificationManager.IMPORTANCE_DEFAULT))
             Notification.Builder(c, CHANNEL)
         } else @Suppress("DEPRECATION") Notification.Builder(c)
-        nm.notify(key.hashCode(), b.setSmallIcon(R.drawable.ic_logo).setColor(0xFF0A8F9E.toInt())
+        nm.notify(key.hashCode(), b.setSmallIcon(R.drawable.ic_stat).setColor(0xFF0A8F9E.toInt())
             .setSubText("New for you").setContentTitle(title).setContentText(info)
             .setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big)
             .setContentIntent(tap).setAutoCancel(true).build())
