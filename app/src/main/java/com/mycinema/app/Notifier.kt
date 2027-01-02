@@ -93,13 +93,18 @@ object Notifier {
         }
         if (image != null) big.setImageViewBitmap(R.id.nPoster, image)
         big.setOnClickPendingIntent(R.id.nWatch, tap)
+        // ছোট অবস্থায় শুধু ছোট পোস্টার
+        val small = RemoteViews(c.packageName, R.layout.notif_small)
+        small.setTextViewText(R.id.sTitle, title)
+        small.setTextViewText(R.id.sInfo, info)
+        if (image != null) small.setImageViewBitmap(R.id.sPoster, image)
         val b = if (android.os.Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "নতুন মুভি", NotificationManager.IMPORTANCE_DEFAULT))
             Notification.Builder(c, CHANNEL)
         } else @Suppress("DEPRECATION") Notification.Builder(c)
-        nm.notify(key.hashCode(), b.setSmallIcon(R.drawable.ic_stat).setColor(0xFF0A8F9E.toInt())
-            .setSubText("New for you").setContentTitle(title).setContentText(info).setLargeIcon(image)
-            .setStyle(Notification.DecoratedCustomViewStyle()).setCustomBigContentView(big)
+        nm.notify(key.hashCode(), b.setSmallIcon(R.drawable.ic_logo).setColor(0xFF0A8F9E.toInt())
+            .setSubText("New for you").setContentTitle(title).setContentText(info)
+            .setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big)
             .setContentIntent(tap).setAutoCancel(true).build())
     }
 }
