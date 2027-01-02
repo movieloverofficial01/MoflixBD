@@ -86,6 +86,11 @@ object Notifier {
         val big = RemoteViews(c.packageName, R.layout.notif_big)
         big.setTextViewText(R.id.nTitle, title)
         big.setTextViewText(R.id.nInfo, info)
+        val quality = m.optString("quality").split(",")[0].trim()
+        if (quality.isNotEmpty()) {
+            big.setTextViewText(R.id.nQuality, quality)
+            big.setViewVisibility(R.id.nQuality, android.view.View.VISIBLE)
+        }
         if (image != null) big.setImageViewBitmap(R.id.nPoster, image)
         big.setOnClickPendingIntent(R.id.nWatch, tap)
         val b = if (android.os.Build.VERSION.SDK_INT >= 26) {
