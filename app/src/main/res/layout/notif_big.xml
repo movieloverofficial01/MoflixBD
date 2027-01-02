@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <ImageView android:id="@+id/nPoster" android:layout_width="76dp" android:layout_height="112dp" android:scaleType="fitCenter" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NEW ON MOFLIXBD" android:textColor="#0FA3B1" android:textStyle="bold" android:textSize="12sp" android:letterSpacing="0.12" />
+            <TextView android:id="@+id/nTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:textStyle="bold" android:textSize="17sp" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" />
+            <TextView android:id="@+id/nInfo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="2" android:textAppearance="@android:style/TextAppearance.Material.Notification" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/nWatch" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="10dp"
+        android:background="@drawable/btn_watch" android:gravity="center" android:text="▶  Watch now" android:textColor="#06222A" android:textStyle="bold" android:textSize="15sp" />
+</LinearLayout>
