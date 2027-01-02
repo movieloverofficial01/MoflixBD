@@ -175,6 +175,28 @@ class MainActivity : Activity() {
         root.setBackgroundColor(0xFF1F2228.toInt())
         root.addView(webView)
         setContentView(root)
+
+        if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 5)
+        Notifier.start(this)
+        openFromNotification(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openFromNotification(intent)
+    }
+
+    // নোটিফিকেশনে চাপলে সেই মুভির ডিটেইলস পেজ খোলে (ডাটা আসা পর্যন্ত অপেক্ষা করে)
+    private fun openFromNotification(i: android.content.Intent) {
+        val title = i.getStringExtra("movie") ?: return
+        i.removeExtra("movie")
+        val js = "(function(){try{var m=[].concat(data.movies||[],data.series||[]).find(function(x){return x.title===" +
+            org.json.JSONObject.quote(title) + "});if(m){openDetails(m);return true}}catch(e){}return false})()"
+        var tries = 0
+        fun attempt() {
+            web.evaluateJavascript(js) { if (it != "true" && ++tries < 40) web.postDelayed({ attempt() }, 500) }
+        }
+        web.postDelayed({ attempt() }, 500)
     }
 
     // embed প্লেয়ার iframe-এ না চললে আলাদা ফুল পেজে খোলে
